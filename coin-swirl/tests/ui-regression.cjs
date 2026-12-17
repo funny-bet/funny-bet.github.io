@@ -18,6 +18,10 @@ const coin=url.includes('coin-swirl');
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.copied=s}});
  });
  await p.goto(url+'?utm_source=qa&ignore=secret');
+ assert.equal(await p.evaluate(()=>mode),coin?'last':'first');
+ await p.evaluate(()=>{volume[0]=31;volume[1]=43;$('mute').click();$('mute').click()});
+ assert.deepEqual(await p.evaluate(()=>volume),[31,43]);
+ await p.evaluate(()=>{volume[0]=0;volume[1]=72;volumes()});
  const input=p.locator('#participantsInput');
  assert.equal(await p.evaluate(()=>volume[0]),0);
  await p.click('#soundBtn');await p.click('#mute');await p.click('#closeaudio');
@@ -56,9 +60,21 @@ const coin=url.includes('coin-swirl');
   else assert.equal(fs.readFileSync(await dl.path()).toString('ascii',1,4),'PNG');
   }
   assert(!/아이스|가나다|#n=|secret/.test(await p.evaluate(()=>JSON.stringify(dataLayer))));
-  if(test==='last'){await p.click('#again');assert.equal(await p.evaluate(()=>phase),'intro')}
+  if(test==='last'){await p.click('#closeresult');await p.waitForFunction(()=>phase==='idle');await p.click('#previous');await p.click('#again');assert.equal(await p.evaluate(()=>phase),'intro')}
   else {await p.click('#closeresult');await p.waitForFunction(()=>phase==='idle')}
  }
+ await p.click('#stop');await p.click('#leave');
+ await p.evaluate(()=>{roster.value='1.민수\\n2.지우\\n3.찬영\\n4.동준\\n5.태호\\n6.수진'.replaceAll('\\n','\n');mode='first';refresh()});
+ assert.equal(await p.evaluate(()=>names[0]),'민수');
+ await p.click('#start');
+ await p.evaluate(()=>{for(let i=0;i<450&&phase!=='result'&&$('skip').hidden;i++)frame(last+100)});
+ if(await p.isVisible('#skip')){
+  const name=await p.evaluate(()=>locked[0].name);
+  await p.click('#skip');
+  assert.equal(await p.textContent('#winner'),name);
+  assert.equal(await p.evaluate(()=>result.list.length),6);
+  assert(await p.evaluate(()=>result.skipped));
+ }else assert(await p.evaluate(()=>state.done));
  assert.deepEqual(errors,[]);
  console.log('PASS',url);
  }finally{await b.close()}

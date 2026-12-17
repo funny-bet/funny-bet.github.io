@@ -45,6 +45,9 @@ const coin=url.includes('coin-swirl');
      });
     }
     finish();showResult();
+    if(n<=8&&innerHeight>=700&&$('order').scrollHeight>$('order').clientHeight+1)issues.push('order '+n);
+    if($('save').getBoundingClientRect().bottom>innerHeight)issues.push('buttons '+n);
+    if($('winner').scrollHeight>$('winner').clientHeight+1)issues.push('winner '+n);
     if($('result').scrollWidth>$('result').clientWidth+1)issues.push('result '+n);
     $('result').close();
    }

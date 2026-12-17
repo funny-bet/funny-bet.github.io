@@ -1,6 +1,7 @@
 const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const engine=html.split('// RACE_ENGINE')[1].split('// END_ENGINE')[0];
-new Function('COIN','process','require',engine+'\n;('+test.toString()+')()')(html.includes('const COIN=true'),process,require);
+const pace=html.slice(html.indexOf('function planRace('),html.indexOf('function orderText('));
+new Function('COIN','process','require',engine+'\nconst flat={matches:false};\n'+pace+'\n;('+test.toString()+')()')(html.includes('const COIN=true'),process,require);
 function test(){
 const assert=require('node:assert/strict');
 function check(){
@@ -25,11 +26,22 @@ function check(){
  }
  const stats=[];
  for(const n of [2,3,4,5,6,7,8,12,COIN?20:16]){
-  const names=Array.from({length:n},(_,i)=>String(i)),times=[],starts=[],bySlot=Array(n*n).fill(0),first=Array(n).fill(0),last=Array(n).fill(0),bySkin=Array(16*n).fill(0);
+  const names=Array.from({length:n},(_,i)=>String(i)),times=[],starts=[],duel=[],shown=[],shownFirst=[],shownDuel=[],bySlot=Array(n*n).fill(0),first=Array(n).fill(0),last=Array(n).fill(0),bySkin=Array(16*n).fill(0);
   let duels=0,ties=0;
   for(let k=0;k<rounds;k++){
-   const s=createRace(names,random);
-   while(s.t<50&&!s.done)advance(s);
+   const s=createRace(names,random), copy={...s,live:s.live.map(p=>({...p})),out:[]};
+   const initial=seed,plan=planRace(s);
+   let seconds=0,firstShown=0,two=null;
+   while(s.t<50&&!s.done){
+    if(s.live.length===2&&two===null)two=seconds;
+    seconds+=dt/playRate(s,plan);advance(s);
+    if(s.out.length&&!firstShown)firstShown=seconds;
+   }
+   const final=seed;seed=initial;
+   while(copy.t<50&&!copy.done)advance(copy);
+   assert.equal(seed,final);
+   assert.deepEqual(s.out.map(p=>[p.name,p.time]),copy.out.map(p=>[p.name,p.time]));
+   duel.push(s.t-(s.duel??s.t));shown.push(seconds);shownFirst.push(firstShown);shownDuel.push(seconds-(two??seconds));
    assert(s.done&&s.out.length===n&&new Set(s.out.map(p=>p.name)).size===n);
    if(!COIN)assert.equal(new Set(s.out.map(p=>p.skin)).size,n);
    starts.push(s.out[0].time);times.push(s.t);first[s.out[0].slot]++;last[s.out[n-1].slot]++;
@@ -42,6 +54,7 @@ function check(){
   const r={n,rounds,first:q(starts,.5),median:q(times,.5),p90:q(times,.9),ties,firstSlot:chi(first,n-1),lastSlot:chi(last,n-1),order:chi(bySlot,(n-1)**2)};
   if(COIN)r.duel3=rate(duels,rounds);
   else {r.skin=tail(skinX,15*(n-1))}
+  Object.assign(r,{duel:q(duel,.5),displayFirst:q(shownFirst,.5),display:q(shown,.5),display90:q(shown,.9),displayDuel:q(shownDuel,.5)});
   stats.push(r);
  }
  const tie=createRace(['가','나','다'],random),[a,b]=tie.live;a.prev=.04;b.prev=.01;fall(tie,[a,b]);
