@@ -1,0 +1,16 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const read=(f)=>fs.readFileSync(path.join(__dirname,'..',f));
+const html=read('index.html').toString();
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert(scripts.length>0);
+for(const [,body] of scripts)new Function(body);
+const url=html.match(/rel="canonical" href="([^"]+)/)[1];
+assert(read('sitemap.xml').includes(url));
+assert(html.includes(url+'og-image.png'));
+const png=read('og-image.png');
+assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),630);
+assert(!html.includes('<script src='));
+for(const token of ['page_location:address.href','game:GAME','s.integrity = \'sha384-','// RACE_ENGINE','// END_ENGINE','당첨','URLSearchParams(location.hash','dt=1/120'])assert(html.includes(token),token);
+const ids=[...html.split('<script>')[0].matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length);
+console.log('PASS',url);
