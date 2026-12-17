@@ -1,0 +1,1 @@
+# funny-bet.github.io
