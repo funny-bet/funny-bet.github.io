@@ -8,6 +8,8 @@ function check(){
  let seed=Number(process.argv[3])||0x18EA23;
  function random(){seed=(seed+0x6D2B79F5)|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,x|61)^x;return ((x^x>>>14)>>>0)/4294967296}
  const rounds=Number(process.argv[2])||600;
+ const draw=process.argv[4]||'first';
+ assert(['first','last','rank'].includes(draw));
  const q=(a,p)=>a.slice().sort((a,b)=>a-b)[Math.ceil(p*a.length)-1].toFixed(2);
  const rate=(a,b)=>(a/b*100).toFixed(1);
  // Pearson X² and upper-tail probability for integer degrees of freedom.
@@ -34,7 +36,7 @@ function check(){
    let seconds=0,firstShown=0,two=null;
    while(s.t<50&&!s.done){
     if(s.live.length===2&&two===null)two=seconds;
-    seconds+=dt/playRate(s,plan);advance(s);
+    seconds+=dt/playRate(s,plan,draw);advance(s);
     if(s.out.length&&!firstShown)firstShown=seconds;
    }
    const final=seed;seed=initial;

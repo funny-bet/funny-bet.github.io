@@ -45,6 +45,11 @@ canvas{display:block;width:100%;height:100%;touch-action:manipulation}
 #openSettings{display:none}
 dialog{color:inherit;width:min(460px,94vw);max-height:92dvh;border:1px solid #374560;border-radius:22px;padding:20px;background:linear-gradient(155deg,#19263c,#0c1423 65%);box-shadow:0 22px 92px #0008;overflow:auto;scrollbar-width:thin}
 dialog::backdrop{background:#01061199;backdrop-filter:blur(6px)}
+#audio{width:min(380px,92vw)}
+#audio label{justify-content:space-between}
+#audio output{font-variant-numeric:tabular-nums;color:var(--gold)}
+#audio input{cursor:pointer;display:block;margin:4px 0 14px}
+#mute{width:100%;min-height:44px}
 dialog .row{margin:0 0 14px}dialog h2{font-size:19px}dialog p{font-size:14px;line-height:1.64;color:#c6d3e9;margin:8px 0 14px}dialog h3{font-size:15px;margin:17px 0 0}dialog a{color:var(--gold)}input[type=range]{padding:0;accent-color:var(--gold);height:28px}
 #result{padding:0}#result .row{padding:14px 16px;margin:0}
 .hero{text-align:center;padding:2px 14px 16px;background:radial-gradient(ellipse at top,rgba(var(--rgb),.14),transparent 75%);overflow-wrap:anywhere}
@@ -90,7 +95,10 @@ dialog .row{margin:0 0 14px}dialog h2{font-size:19px}dialog p{font-size:14px;lin
 .line b{font-size:14px}
 #previous{width:100%;color:var(--gold);margin-bottom:8px}
 #pinned{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 14px;border-radius:17px;color:var(--gold);background:#081426fa;border:1px solid var(--gold);font-size:14px}
-#picks{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickText{min-width:0}
+#streak:empty{display:none}
+#streak{color:#d5e2f5}
+#picks,#streak{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #skip{flex:none;color:#081222;background:var(--gold);font-size:13px;min-height:40px}
 .stage:has(#pinned:not([hidden])) .bottom{display:none}
 @media(max-height:782px){.hero{padding-bottom:6px}#result .row{padding-block:7px}.line{padding-block:4px}.actions{padding-block:8px}}
@@ -121,8 +129,8 @@ dialog .row{margin:0 0 14px}dialog h2{font-size:19px}dialog p{font-size:14px;lin
 .logo i{width:34px;height:34px;font-size:27px}
 h1{font-size:clamp(16px,1.26vw,20px);white-space:nowrap}
 #sound{color:#79baff}
-#sound[aria-pressed=true]{color:#fda4af}
-#sound[aria-pressed=false] .sound-cross,.arrow,.ico-shrink,.full .ico-expand,#more{display:none}
+#sound[data-muted=true]{color:#fda4af}
+#sound[data-muted=false] .sound-cross,.arrow,.ico-shrink,.full .ico-expand,#more{display:none}
 .full .ico-shrink{display:block}
 .launch{flex:none}
 #start{height:52px;min-height:52px;line-height:1.25}
@@ -209,7 +217,7 @@ h1{font-size:clamp(16px,1.26vw,20px);white-space:nowrap}
 </style></head>
 <body><main class="app expanded" id="app" tabindex="-1">
 <div id="shade"></div>
-<aside id="panel"><div class="brand"><div class="logo"><i aria-hidden="true">◎</i><div><div class="eyebrow">FUNNY BET &nbsp; / &nbsp; 02</div><h1>코인 소용돌이</h1></div></div><nav aria-label="게임 도구"><a class="icon" href="../" aria-label="홈" title="게임 목록" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg></a><button class="icon" id="sound" aria-label="전체 음소거" title="전체 음소거"><svg class="ico-volume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><g class="sound-cross"><path d="M4 4l16 16M20 4 4 20" stroke="var(--panel-2)" stroke-width="4"/><path d="M4 4l16 16M20 4 4 20" stroke="currentColor" stroke-width="2"/></g></svg></button><button class="icon" id="fold" title="설정 접기" aria-label="설정 접기"><svg class="panelIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M5 9L12 16 19 9"/></svg></button></nav></div>
+<aside id="panel"><div class="brand"><div class="logo"><i aria-hidden="true">◎</i><div><div class="eyebrow">FUNNY BET &nbsp; / &nbsp; 02</div><h1>코인 소용돌이</h1></div></div><nav aria-label="게임 도구"><a class="icon" href="../" aria-label="홈" title="게임 목록" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg></a><button class="icon" id="sound" aria-label="소리 설정" title="소리 설정" aria-haspopup="dialog" aria-controls="audio"><svg class="ico-volume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><g class="sound-cross"><path d="M4 4l16 16M20 4 4 20" stroke="var(--panel-2)" stroke-width="4"/><path d="M4 4l16 16M20 4 4 20" stroke="currentColor" stroke-width="2"/></g></svg></button><button class="icon" id="fold" title="설정 접기" aria-label="설정 접기"><svg class="panelIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M5 9L12 16 19 9"/></svg></button></nav></div>
 <form id="setup" autocomplete="off">
 <fieldset><legend><span class="num">01</span>당첨 방식</legend>
 <div class="group" id="modes"><button type="button" data-mode="last">마지막 동전</button><button type="button" data-mode="first">첫 낙하</button><button type="button" data-mode="rank">순서 지정</button></div>
@@ -222,9 +230,9 @@ h1{font-size:clamp(16px,1.26vw,20px);white-space:nowrap}
 <div class="launch"><button id="previous" hidden>직전 결과</button><button type="button" id="start" class="primary" aria-label="게임 시작" title="게임 시작"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M6 4 20 12 6 20Z"/></svg>게임 시작</button><a id="video" hidden>녹화 영상 다운로드</a></div></aside>
 <section class="stage" id="stage" aria-label="코인 소용돌이">
 <canvas id="game" aria-label="코인 소용돌이 경기 화면"></canvas><div class="top"><span class="tag" id="left">대기 중</span><div><span class="timer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4M12 2v3"/></svg><span id="timer">00:00</span></span><div class="controls"><button class="icon" id="record" aria-label="경기 녹화" title="경기 녹화"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="record-dot" cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg></button><button class="icon" id="pause" aria-label="일시정지" title="일시정지"><svg class="ico-pause" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14" stroke-width="3"/></svg><svg class="ico-resume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg></button><button class="icon" id="stop" aria-label="경기 종료" title="경기 종료"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/></svg></button><button class="icon" id="fullscreen" aria-label="전체화면" title="전체화면"><svg class="ico-expand" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ico-shrink" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="icon" id="more" aria-expanded="false" aria-controls="menu" aria-label="더보기" title="더보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg></button></div></div></div><button class="icon" id="openSettings" aria-label="게임 설정" title="게임 설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button><div id="menu" hidden><button id="menuSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>게임 설정</button><button id="recordMobile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="record-dot" cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg><span>경기 녹화</span></button><button id="fullMobile"><svg class="ico-expand" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ico-shrink" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>전체화면</span></button><button id="soundBtn"><svg class="ico-volume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><g class="sound-cross"><path d="M4 4l16 16M20 4 4 20" stroke="var(--panel-2)" stroke-width="4"/><path d="M4 4l16 16M20 4 4 20" stroke="currentColor" stroke-width="2"/></g></svg>소리 설정</button><button id="menuReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg>명단 초기화</button></div>
-<button id="quickStart" disabled>게임 시작</button><div class="focus" hidden id="duel"></div><div class="bottom" id="banner"></div><div id="pinned" hidden><b role="status" id="picks"></b><button id="skip" hidden>결과 바로 보기</button></div></section>
+<button id="quickStart" disabled>게임 시작</button><div class="focus" hidden id="duel"></div><div class="bottom" id="banner"></div><div id="pinned" hidden><div class="pickText"><b role="status" id="picks"></b><small id="streak"></small></div><button id="skip" hidden>결과 바로 보기</button></div></section>
 </main><div class="toast" role="status" id="toast" hidden></div>
-<section id="guide"><h2 tabindex="-1" id="aboutTitle">코인 소용돌이 게임 설명</h2><p>마지막까지 남은 동전이 당첨됩니다. 첫 낙하를 선택하면 처음 떨어진 사람이 당첨됩니다.</p><ol><li><strong>01　당첨 방식 선택</strong><p>마지막 동전이나 첫 낙하를 고르세요. 여러 명을 뽑을 때는 순서를 지정하세요.</p></li><li><strong>02　참가자 입력</strong><p>이름을 넣고 게임을 시작하세요. 명단을 비워 두면 샘플 4명으로 체험할 수 있어요.</p></li><li><strong>03　결과 확인</strong><p>동전이 빠진 순서와 버틴 시간을 확인하고 결과를 이미지로 저장하거나 공유하세요.</p></li></ol><h2 tabindex="-1" id="faqTitle">자주 묻는 질문</h2><details><summary>순서 지정은 어떻게 하나요?</summary><p>먼저 떨어지는 순서로 고릅니다. 마지막 칸은 끝까지 남은 참가자입니다. 여러 명을 선택해도 됩니다.</p></details><details><summary>경기 중에는요?</summary><p>이름이나 동전을 누르면 강조됩니다. 당첨자가 정해진 뒤에는 결과 바로 보기로 남은 장면을 건너뛸 수 있습니다. 시간은 경기 기준이며 연출 속도에 따라 실제 재생 시간과 다를 수 있습니다.</p></details><details><summary>동시에 떨어지면요?</summary><p>같은 판정 순간에는 직전에 구멍에 더 가까웠던 사람이 먼저 떨어집니다. 거리까지 같으면 무작위입니다.</p></details><details><summary>모두 공평한가요?</summary><p>자리와 초기 속도를 무작위로 배정하고 모두 동시에 출발합니다. 모든 동전에 같은 중력, 마찰 분포와 충돌 규칙을 적용합니다.</p></details><details><summary>명단은 어떻게 쓰나요?</summary><p>쉼표, 줄바꿈 또는 띄어쓰기로 구분합니다. 이름에 공백을 포함하려면 쉼표 또는 줄바꿈을 쓰세요. 민수*2처럼 쓰면 두 번 참가합니다. 최대 20명까지 가능합니다.</p></details><details><summary>소리 크기를 바꿀 수 있나요?</summary><p>스피커 버튼으로 음소거를 켜고 끌 수 있습니다. PC에서는 스피커를 우클릭하고, 모바일에서는 경기 화면의 더보기에서 소리 설정을 선택하세요.</p></details><footer><button id="backToGame">게임으로 돌아가기 ↑</button><a href="../">게임 목록</a><button id="privacy">개인정보 안내</button></footer><small>© 2026 funny-bet. All rights reserved.</small></section>
+<section id="guide"><h2 tabindex="-1" id="aboutTitle">코인 소용돌이 게임 설명</h2><p>마지막까지 남은 동전이 당첨됩니다. 첫 낙하를 선택하면 처음 떨어진 사람이 당첨됩니다.</p><ol><li><strong>01　당첨 방식 선택</strong><p>마지막 동전이나 첫 낙하를 고르세요. 여러 명을 뽑을 때는 순서를 지정하세요.</p></li><li><strong>02　참가자 입력</strong><p>이름을 넣고 게임을 시작하세요. 명단을 비워 두면 샘플 4명으로 체험할 수 있어요.</p></li><li><strong>03　결과 확인</strong><p>동전이 빠진 순서와 버틴 시간을 확인하고 결과를 이미지로 저장하거나 공유하세요.</p></li></ol><h2 tabindex="-1" id="faqTitle">자주 묻는 질문</h2><details><summary>순서 지정은 어떻게 하나요?</summary><p>먼저 떨어지는 순서로 고릅니다. 마지막 칸은 끝까지 남은 참가자입니다. 여러 명을 선택해도 됩니다.</p></details><details><summary>경기 중에는요?</summary><p>이름이나 동전을 누르면 강조됩니다. 당첨자가 정해진 뒤에는 결과 바로 보기로 남은 장면을 건너뛸 수 있습니다. 시간은 경기 기준이며 연출 속도에 따라 실제 재생 시간과 다를 수 있습니다.</p></details><details><summary>동시에 떨어지면요?</summary><p>같은 판정 순간에는 직전에 구멍에 더 가까웠던 사람이 먼저 떨어집니다. 거리까지 같으면 무작위입니다.</p></details><details><summary>모두 공평한가요?</summary><p>자리와 초기 속도를 무작위로 배정하고 모두 동시에 출발합니다. 모든 동전에 같은 중력, 마찰 분포와 충돌 규칙을 적용합니다.</p></details><details><summary>명단은 어떻게 쓰나요?</summary><p>쉼표, 줄바꿈 또는 띄어쓰기로 구분합니다. 이름에 공백을 포함하려면 쉼표 또는 줄바꿈을 쓰세요. 민수*2처럼 쓰면 두 번 참가합니다. 최대 20명까지 가능합니다.</p></details><details><summary>소리 크기를 바꿀 수 있나요?</summary><p>스피커 버튼을 누르면 배경음악과 효과음을 조절하거나 전체 음소거를 할 수 있습니다. 모바일 경기 중에는 더보기에서도 열 수 있습니다.</p></details><footer><button id="backToGame">게임으로 돌아가기 ↑</button><a href="../">게임 목록</a><button id="privacy">개인정보 안내</button></footer><small>© 2026 funny-bet. All rights reserved.</small></section>
 <dialog id="policy" aria-label="개인정보 및 데이터 이용 안내"><div class="row"><h2>개인정보 및 데이터 이용 안내</h2><button type="button" id="closepolicy" class="icon" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div><p>닉네임 사용을 권장합니다. 명단은 이 화면에서만 처리합니다. 공유 링크와 결과에는 명단이 포함될 수 있으므로 공유 대상에 주의하세요.</p>    <h3>방문 통계 및 외부 서비스</h3><p>Google Analytics 4로 방문 및 게임 이용 통계를 분석합니다. 쿠키·기기와 브라우저 정보·이용 기록 등이 Google에 의해 처리될 수 있습니다. 게임 이벤트에는 명단을 넣지 않습니다. 광고 개인 최적화와 Google Signals 수집은 이 페이지의 설정에서 비활성화합니다. <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener noreferrer">Google의 데이터 처리 안내</a>에서 자세한 정보를 확인할 수 있습니다. GitHub Pages는 페이지 제공을 위한 연결 정보를 처리할 수 있습니다.</p>
     <p>카카오톡 공유 버튼을 누르면 그때 카카오 SDK를 불러와 결과 문구(참가자 이름 포함)와 링크를 카카오(카카오톡)로 전달합니다. 카카오의 정책이 적용됩니다.</p>
     <p>후원(LinkTo) 및 건의하기(Google Forms)는 외부 서비스로 이동합니다. 해당 서비스의 정책이 적용되며, 건의 내용에 이름·연락처·계좌번호 등 개인정보를 입력하지 마세요.</p><p>음량과 통계 선택은 이 브라우저에 저장됩니다. 방문 통계 설정은 아레나와 공유하며 변경하면 페이지가 새로 열립니다.</p><button id="gaOpt">통계 설정</button></dialog>
@@ -559,7 +567,8 @@ function token(p,r,t,near,face=false){
  g.drawImage(coinArt(c),-64*ratio,-64*ratio,128*ratio,152*ratio);
  if(!lite&&!flat.matches){g.rotate(p.roll%TAU);ring(.865*r,'#fff',1.7,.2,1.6);ring(.86*r,'#493328',1.3,3,3.85)}
  g.restore();
- if(face||tilt>.73&&r>16)text(compactName(p.name,4),0,0,r*.55,'#281e1d',r*1.43);
+ if(face&&phase==='finish')text('★',0,0,r*.95,'#543217',r*1.25);
+ else if(face||tilt>.73&&r>16)text(compactName(p.name,4),0,0,r*.55,'#281e1d',r*1.43);
  else if(geo.short&&W>680&&state.live.length>4)text(String(p.id+1),0,0,10,'#1b1312',r*1.38);
 }
 function fruit(id,r,roll,bump,depth=0){
@@ -688,6 +697,19 @@ function rail(t){
 }
 function coinLight(t){
  const active=state.live.filter(danger),motion=!flat.matches;
+ if(motion&&state.n===2&&phase==='run'&&t>=7.25&&t<10.25){
+  const dt=t-7.25,energy=Math.sin(dt*Math.PI/3);
+  g.save();g.globalAlpha=energy*.9;
+  for(let i=0;i<2;i++){
+   const a=dt*(1.4+dt*1.9)+Math.PI*i,c=color(state.live[i]);
+   for(let j=0;j<6;j++){
+    const r=382-j*46-dt*14;
+    ring(r,c+'77',3.2-j*.36,a-j*.23,a+.74-j*.23);
+    if(!lite)ring(r,'#fff7cc',2,a+.6-j*.23,a+.74-j*.23)
+   }
+  }
+  g.restore()
+ }
  const c=active.length?color(active[0]):'#ff674e';
  ring(86,'#ff50333b',8);ring(86,c+(active.length?'bb':'66'),active.length&&motion?2.5+1.5*Math.sin(t*10):1.5);
  if(active.length)ring(52,'#ff554832',26);
@@ -947,7 +969,7 @@ function paint(t){
     else {g.rotate(jump*.24);fruit(champ.skin,radius,t*3,0)}
    }else text(result.winners.length+'명',0,0,36,ACCENT);
    g.restore();
-   const y=H*.46+radius+26;
+   const y=H*.46+radius*1.16+32;
    box(W*.12,y-19,W*.76,42,18,'#061120e6');text(shorten(result.who,22),W/2,y,19,'#fff',W*.7)
   }else{trays(gameTime,live);labels(live)}
  }
@@ -976,8 +998,8 @@ function volumes(){
  volume.forEach((v,i)=>{$('vol'+i).value=v;$('o'+i).textContent=v+'%'});
  if(ac){const m=paused?0:1;music.gain.setTargetAtTime(m*volume[0]/100,ac.currentTime,.015);bus.gain.setTargetAtTime(m*volume[1]/100,ac.currentTime,.015)}
  $('mute').textContent=volume.some(Boolean)?'전체 음소거':'소리 켜기';
- const muted=!volume.some(Boolean);$('sound').setAttribute('aria-pressed',String(muted));
- $('sound').title=muted?'소리 켜기':'전체 음소거';$('sound').setAttribute('aria-label',$('sound').title);
+ const muted=!volume.some(Boolean);$('sound').dataset.muted=String(muted);
+ $('sound').title=muted?'소리 설정 (음소거 중)':'소리 설정';$('sound').setAttribute('aria-label',$('sound').title);
 }
 function note(f,d,v,off=0,to=f,dest=bus){
  if(!ac||!dest)return;
@@ -1086,7 +1108,17 @@ function compactName(s,n){
  return [...s].slice(0,n-(suffix?1:0)).join('')+'…'+suffix;
 }
 function put(id,value){const a=$(id);if(a.textContent!==value)a.textContent=value}
+// Merge drops by playback time, independent of game speed and pauses.
+let recentDrops=[];
+function dropSummary(events){
+ const start=events[0],last=events.at(-1);
+ if(events.length===1)return describe(start,state.n)+' · '+compactName(start.name,10);
+ const range=(start.position===1?'첫':start.position+'번째')+(events.length===2?'·':'~')+last.position+'번째'+(COIN?' 낙하':' 탈락');
+ const names=events.slice(0,2).map(p=>compactName(p.name,4)).join(', ');
+ return range+' · '+names+(events.length>2?' 외 '+(events.length-2)+'명':'')
+}
 function resetHud(){
+ recentDrops=[];dropUntil=0;put('streak','');
  locked=[];lastSpeed=1;burst=0;slowFor=0;frameCount=0;
  $('pinned').hidden=$('skip').hidden=true;$('duel').hidden=true;
 }
@@ -1178,7 +1210,7 @@ function finish(skipped=false){
  const title='오늘의 당첨자';
  result={title,link:shareLink(),winners,who:winners.map(p=>p.name).join(' · '),t:state.t,desc:detail(),list:state.out,skipped,mode,ranks:[...ranks],names:[...names]};
  locked=winners;$('pinned').hidden=true;
- $('duel').hidden=true;put('banner','당첨  ·  '+shorten(result.who,21));
+ $('duel').hidden=true;put('banner',!skipped&&recentDrops.length>1?dropSummary(recentDrops):'당첨 · '+result.desc);
  put('left','경기 종료');track('game_finish')
 }
 function showResult(){
@@ -1187,14 +1219,17 @@ function showResult(){
  put('winner',[...a.who].length>38&&a.winners.length>1?compactName(a.winners[0].name,12)+' 외 '+(a.winners.length-1)+'명':a.who);$('winner').title=a.who;put('prize',a.title);
  const win=a.winners[0];
  const tag=a.winners.length===1?(COIN?'':kinds[win.skin]+' · ')+a.desc:a.winners.length+'명 당첨';
- put('duration',tag+' · '+a.t.toFixed(1)+'초'+(a.skipped?' · 남은 장면 생략':''));
+ const timing=a.winners.length===1&&!win.survivor
+  ?win.time.toFixed(2)+'초 (경기 '+a.t.toFixed(1)+'초)'
+  :'경기 '+a.t.toFixed(1)+'초';
+ put('duration',tag+' · '+timing+(a.skipped?' · 남은 장면 생략':''));
  const rows=a.list.map(p=>{
   const line=el('div');line.className='line'+(a.winners.includes(p)?' win':'');
   const label=el('div');label.append(el('b',p.name));if(!COIN)label.append(el('small',' · '+kinds[p.skin]));
   if(p.same)label.append(el('small',' · 동시'));
   line.append(el('strong',describe(p,total)),label,el('em',p.time.toFixed(2)+'초'));return line
  });
- if(a.list.some(p=>p.same))rows.unshift(el('p','동시 낙하 · 직전 거리가 가까운 순, 같으면 무작위'));
+ if(a.list.some(p=>p.same))rows.unshift(el('p',(COIN?'동시 낙하':'동시 탈락')+' · 직전 거리가 가까운 순, 같으면 무작위'));
  if(!COIN)rows.push(el('p','물건은 겉모습만 다르고 능력치는 모두 같습니다.'));
  $('order').replaceChildren(...rows);put('status','');$('result').showModal();$('result').scrollTop=$('order').scrollTop=0;
 }
@@ -1226,11 +1261,17 @@ function frame(ms){
    if(state.contacts!==hits)fx('hit',state.live.find(p=>state.t-p.hit<.09));
    if(!COIN&&speedNow()!==lastSpeed){lastSpeed=speedNow();fx('gear');burst=state.t}
    if(state.out.length>len){
-    fx('drop');const p=state.out.filter(p=>!p.survivor).at(-1);
+    fx('drop');
+    if(elapsed>=dropUntil)recentDrops=[];
+    recentDrops.push(...state.out.slice(len).filter(p=>!p.survivor));
     if(!state.done)updatePicks();
     if(!state.live.some(p=>p.id===focusId))focusId=-1;
-    put('banner',describe(p,state.n)+' · '+compactName(p.name,10));dropUntil=state.t+1.25;
-   }else if(state.t>=dropUntil)put('banner',COIN&&state.t>25?'마찰 증가':summary()+' 당첨');
+    const message=dropSummary(recentDrops);
+    put('banner',message);dropUntil=elapsed+1.25;
+    put('streak',recentDrops.length>1?message:'');
+   }else if(elapsed>=dropUntil){
+    put('streak','');put('banner',COIN&&state.t>25?'마찰 증가':summary()+' 당첨');
+   }
    if(state.live.length===2&&!state.done){
     $('duel').hidden=false;put('duel',state.live.map(p=>compactName(p.name,6)).join('  VS  '));
    }
@@ -1345,7 +1386,7 @@ function foldDesktop(value){
 }
 $('fold').onclick=()=>{if(narrow.matches)expand(false);else foldDesktop(true)};
 $('openSettings').onclick=()=>{if(narrow.matches)expand(true);else foldDesktop(false)};
-$('sound').onclick=()=>$('mute').click();
+$('sound').onclick=$('soundBtn').onclick;
 $('sound').oncontextmenu=e=>{e.preventDefault();$('soundBtn').click()};
 function setFull(enabled){
  document.documentElement.classList.toggle('full',enabled);
@@ -1420,10 +1461,13 @@ $('backToGame').onclick=()=>{
  guideTo('app')
 };
 const resultBox=$('result');
-function outside(e){
- const r=resultBox.getBoundingClientRect();
- return e.target===resultBox&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);
+function outside(e,dialog=resultBox){
+ const r=dialog.getBoundingClientRect();
+ return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom);
 }
+let soundBackdrop=false;
+$('audio').onpointerdown=e=>{soundBackdrop=outside(e,$('audio'))};
+$('audio').onclick=e=>{if(soundBackdrop&&outside(e,$('audio')))$('audio').close();soundBackdrop=false};
 let backdropDown=false;
 resultBox.onpointerdown=e=>{backdropDown=outside(e)};
 resultBox.onclick=e=>{if(backdropDown&&outside(e))resultBox.close();backdropDown=false};

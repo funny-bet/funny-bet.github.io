@@ -19,6 +19,10 @@ const coin=url.includes('coin-swirl');
  });
  await p.goto(url+'?utm_source=qa&ignore=secret');
  assert.equal(await p.evaluate(()=>mode),coin?'last':'first');
+ assert.deepEqual(await p.evaluate(()=>volume),[0,72]);
+ await p.click('#sound');assert(await p.isVisible('#audio'));
+ await p.mouse.click(2,2);await p.waitForFunction(()=>!$('audio').open);
+ assert.equal(await p.evaluate(()=>dropSummary([{name:'민수',position:1},{name:'지우',position:2}])),(coin?'첫·2번째 낙하':'첫·2번째 탈락')+' · 민수, 지우');
  await p.evaluate(()=>{volume[0]=31;volume[1]=43;$('mute').click();$('mute').click()});
  assert.deepEqual(await p.evaluate(()=>volume),[31,43]);
  await p.evaluate(()=>{volume[0]=0;volume[1]=72;volumes()});
@@ -49,6 +53,8 @@ const coin=url.includes('coin-swirl');
  for(const test of ['rank','first','last']){
   await p.click('[data-mode='+test+']');await p.click('#start');
   await p.evaluate(()=>{for(let i=0;i<600&&phase!=='result';i++)frame(last+100)});
+  assert.match(await p.textContent('#duration'),/경기 \d+\.\d초/);
+  if(test==='first')assert(await p.evaluate(()=>$('duration').textContent.includes(result.winners[0].time.toFixed(2)+'초')));
   assert.deepEqual(await p.evaluate(()=>result.winners.map(p=>p.position)),test==='rank'?[4,5]:[test==='first'?1:5]);
   await p.click('#copy');assert((await p.evaluate(()=>copied)).includes('오늘의 당첨자'));
   await p.click('#kakao');assert((await p.evaluate(()=>card.content.link.webUrl)).includes('utm_source=kakaotalk'));
@@ -76,6 +82,26 @@ const coin=url.includes('coin-swirl');
   assert.equal(await p.evaluate(()=>result.list.length),6);
   assert(await p.evaluate(()=>result.skipped));
  }else assert(await p.evaluate(()=>state.done));
+ assert(await p.evaluate(()=>{
+  const duel={live:[{},{}],n:6,t:11},plan={duel:11,end:14};
+  return playRate(duel,plan,'first')===1&&['last','rank'].every(m=>playRate(duel,plan,m)<1)
+ }));
+ for(const [width,height] of [[390,844],[1280,800],[844,390]]){
+  await p.setViewportSize({width,height});
+  const gap=await p.evaluate(()=>{
+   if($('result').open)$('result').close();
+   idle();expand(false);resize();phase='run';
+   state=createRace(Array.from({length:8},(_,i)=>'참가'+i),rand);
+   state.live[0].x=0;state.live[0].y=.07;plate=null;
+   let edge=NaN;const original=box;
+   box=function(x,y,w,h,r,c){
+    if(c==='#041221'){const m=g.getTransform();edge=((y+h)*m.d+m.f)/dpr}
+    return original(x,y,w,h,r,c)
+   };
+   try{paint(0);const b=spots[0].label;return b.y-b.h/2-edge}finally{box=original}
+  });
+  assert(gap>=4.99,'dashboard spacing at '+width+'px: '+gap)
+ }
  assert.deepEqual(errors,[]);
  console.log('PASS',url);
  }finally{await b.close()}
