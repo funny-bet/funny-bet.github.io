@@ -24,14 +24,15 @@ const coin=url.includes('coin-swirl');
  await p.evaluate(()=>{volume[0]=0;volume[1]=72;volumes()});
  const input=p.locator('#participantsInput');
  assert.equal(await p.evaluate(()=>volume[0]),0);
- await p.click('#soundBtn');await p.click('#mute');await p.click('#closeaudio');
+ await p.click('#sound',{button:'right'});await p.click('#mute');await p.click('#closeaudio');
  await input.fill('하나');
  assert(await p.isDisabled('#start'));
  await input.fill('나*35');
  assert.match(await p.innerText('#warning'),new RegExp((coin?15:19)+'명'));
  await input.fill('1. 가나다*2\n2) 이름 A\n- 라마바\n• 민수');
  assert.deepEqual(await p.evaluate(()=>displayNames(names)),['가나다①','가나다②','이름 A','라마바','민수']);
- await p.fill('#bet','아이스 라떼');
+ assert.equal(await p.locator('#bet').count(),0);
+ await p.click('#faqLink');await p.waitForFunction(()=>window.scrollY>0);await p.click('#backToGame');await p.waitForFunction(()=>window.scrollY===0);
  await p.click('[data-mode=rank]');
  assert(await p.isDisabled('#start'));
  await p.click('#ranks button:nth-child(4)');await p.click('#ranks button:last-child');
@@ -40,7 +41,7 @@ const coin=url.includes('coin-swirl');
  assert.equal(new URL(link).search,'');
  await p.goto('about:blank');await p.goto(link);
  assert.equal(p.url(),url);
- assert.deepEqual(await p.evaluate(()=>[mode,ranks,names.length,$('bet').value]),['rank',[4,5],5,'아이스 라떼']);
+ assert.deepEqual(await p.evaluate(()=>[mode,ranks,names.length]),['rank',[4,5],5]);
  await p.click('#start');await p.click('#pause');
  assert(await p.evaluate(()=>paused));await p.click('#pause');
  await p.click('#stop');await p.click('#leave');
@@ -49,7 +50,7 @@ const coin=url.includes('coin-swirl');
   await p.click('[data-mode='+test+']');await p.click('#start');
   await p.evaluate(()=>{for(let i=0;i<600&&phase!=='result';i++)frame(last+100)});
   assert.deepEqual(await p.evaluate(()=>result.winners.map(p=>p.position)),test==='rank'?[4,5]:[test==='first'?1:5]);
-  await p.click('#copy');assert((await p.evaluate(()=>copied)).includes('아이스 라떼'));
+  await p.click('#copy');assert((await p.evaluate(()=>copied)).includes('오늘의 당첨자'));
   await p.click('#kakao');assert((await p.evaluate(()=>card.content.link.webUrl)).includes('utm_source=kakaotalk'));
   if(test==='rank'){
   const [dl]=await Promise.all([p.waitForEvent('download',{timeout:15000}).catch(()=>null),p.click('#save')]);
@@ -61,7 +62,7 @@ const coin=url.includes('coin-swirl');
   }
   assert(!/아이스|가나다|#n=|secret/.test(await p.evaluate(()=>JSON.stringify(dataLayer))));
   if(test==='last'){await p.click('#closeresult');await p.waitForFunction(()=>phase==='idle');await p.click('#previous');await p.click('#again');assert.equal(await p.evaluate(()=>phase),'intro')}
-  else {await p.click('#closeresult');await p.waitForFunction(()=>phase==='idle')}
+  else {await p.mouse.click(3,3);await p.waitForFunction(()=>phase==='idle')}
  }
  await p.click('#stop');await p.click('#leave');
  await p.evaluate(()=>{roster.value='1.민수\\n2.지우\\n3.찬영\\n4.동준\\n5.태호\\n6.수진'.replaceAll('\\n','\n');mode='first';refresh()});
