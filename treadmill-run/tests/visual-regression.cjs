@@ -33,11 +33,23 @@ const coin=url.includes('coin-swirl');
     expand(false);state=createRace(names,rng);phase='intro';paint(1.3);
     const img=canvas.toDataURL();paint(1.3);
     if(canvas.toDataURL()!==img)issues.push('unstable intro '+n);
+    const original=labels;
+    let count=0;
+    labels=all=>{
+     original(all);count+=all.length;
+     for(const {label:b,x,y,r} of all){
+      if(b.x!==x||b.y+b.h/2>=y-r)issues.push('landing '+n);
+     }
+    };
+    try{paint(n>8?2.45:2.0)}finally{labels=original}
+    if(count!==n)issues.push('missing landing names '+n);
     phase='run';
     for(let step=0;step<4500&&!state.done;step++){
      advance(state);if(step%87!==0||state.done)continue;
      paint(state.t);
-     spots.forEach(({label:a},i)=>{
+     spots.forEach(({label:a,x,y,r},i)=>{
+      const top=y-r, gap=top-a.y-a.h/2;
+      if(Math.abs(a.x-x)>.01||gap<0||gap>10||a.w<=0||a.h<=0)issues.push('detached '+n);
       if(a.x-a.w/2<0||a.x+a.w/2>W||a.y-a.h/2<0||a.y+a.h/2>H)issues.push('edge '+n);
       for(const {label:b} of spots.slice(i+1)){
        if(Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2)issues.push('overlap '+n);

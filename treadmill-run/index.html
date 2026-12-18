@@ -747,42 +747,34 @@ function mystery(r){
  text('?',0,0,w*.68,'#92ffec')
 }
 function labels(all){
- // Anchor vertically to the runner; only separate neighbours along the same row.
- const size=state.live.length>10?11:W<540?12:14,th=size+8;
- const sorted=all.slice().sort((a,b)=>a.x-b.x||a.p.id-b.p.id);
+ // The centre follows the sprite, including its entrance and the duel zoom.
+ const size=state.n>10||geo.short?11:W<540?12:14, h=size+4;
  g.font='bold '+size+'px system-ui,sans-serif';
- for(const a of sorted){
+ for(const a of all){
   const name=compactName(a.p.name,a.p.id===focusId?12:state.n>8?4:7);
-  a.label={x:a.x,y:a.y-a.r-th/2-5,w:Math.min(g.measureText(name).width+16,W*.42,138),h:th,name}
+  const y=a.y-a.r-(COIN?2:4)-h/2;
+  const w=Math.min(g.measureText(name).width+10,138,W*.42,2*(Math.min(a.x,W-a.x)-2));
+  a.label={x:a.x,y,w,h,name};
  }
- const near=(a,b)=>Math.abs(a.y-b.y)<th+1;
- const row=sorted.map(a=>a.label);
- // Reserve room to the right before fitting left to right, even in a dense pack.
- for(let i=row.length-1;i>=0;i--){
-  const a=row[i];a.span=a.w;
-  for(let j=i+1;j<row.length;j++)if(near(a,row[j]))a.span=Math.max(a.span,a.w+3+row[j].span)
+ // Fit only the two tags in contact. Neither can push another off its owner.
+ for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+  const a=all[i].label,b=all[j].label;
+  const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);
+  if(dy>=(a.h+b.h)/2+1||dx>=(a.w+b.w)/2+2)continue;
+  const vertical=dx<size*1.65&&dy>=Math.max(size*.82,dx*.65);
+  const axis=vertical?'h':'w',space=Math.max(1,vertical?dy-1:dx-2);
+  const small=Math.min(a[axis],b[axis],space);
+  a[axis]=Math.min(a[axis],2*space-small);
+  b[axis]=Math.min(b[axis],2*space-small);
  }
- const scale=Math.min(1,(W-10)/Math.max(1,...row.map(a=>a.span)));
- // Share any horizontal correction between the two runners.
- for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
-  const a=row[i],b=row[j];if(!near(a,b))continue;
-  const overlap=((a.w+b.w)/2+3)*scale-(b.x-a.x);
-  if(overlap>0){a.x-=overlap/2;b.x+=overlap/2}
- }
- for(const [i,a] of row.entries()){
-  a.w*=scale;
-  let left=5+a.w/2,right=W-5-a.span*scale+a.w/2;
-  for(let j=0;j<i;j++){
-   const b=row[j];if(near(a,b))left=Math.max(left,b.x+(a.w+b.w)/2+3*scale)
-  }
-  a.x=clamp(a.x,left,right);
- }
- for(const {p,label:b} of sorted){
+ for(const {p,label:b,alpha=1} of all){
+  if(alpha===0)continue;
   const c=color(p),warn=danger(p),picked=p.id===focusId;
-  box(b.x-b.w/2,b.y-th/2,b.w,th,6,warn?'#361522f7':'#07101ff5');
+  g.save();g.globalAlpha*=alpha;
+  box(b.x-b.w/2,b.y-b.h/2,b.w,b.h,Math.min(5,b.h/3),warn?'#361522e6':'#07101fd9');
   g.strokeStyle=warn?'#ff7663':c+(picked?'ff':'ad');g.lineWidth=picked?2:1;g.stroke();
-  if(warn)dot(b.x-b.w/2+5,b.y,3,c);
-  text(b.name,b.x+(warn?3:0),b.y,size,'white',Math.max(1,b.w-10))
+  text(b.name,b.x,b.y,Math.min(size,b.h),'white',Math.max(1,b.w-(b.w<26?2:6)));
+  g.restore()
  }
 }
 function roulette(t){
@@ -792,23 +784,28 @@ function roulette(t){
  box(0,0,W,H,0,'rgba(5,11,24,'+(.89*(1-f))+')');
  if(!f)text('오늘의 물건',W/2,geo.short?28:80,20,ACCENT);
  let seats=0;
+ const landing=[];
+ // Line up each lane before the rows converge, so names do not cross.
+ const ease=v=>v*v*(3-2*v), lane=ease(Math.min(1,f/.68)), row=ease(Math.max(0,(f-.25)/.75));
  state.live.forEach((p,i)=>{
   const target=project(p,1);
-  const x=(W/2+(i%cols-(Math.min(cols,state.n-Math.floor(i/cols)*cols)-1)/2)*w)*(1-f)+target.x*f;
-  const y=(H/2+(Math.floor(i/cols)-(rows-1)/2)*h)*(1-f)+target.y*f;
+  const x=(W/2+(i%cols-(Math.min(cols,state.n-Math.floor(i/cols)*cols)-1)/2)*w)*(1-lane)+target.x*lane;
+  const y=(H/2+(Math.floor(i/cols)-(rows-1)/2)*h)*(1-row)+target.y*row;
   const stop=.34+i*.32/state.n,rolling=!flat.matches&&t<stop;
   if(!rolling)seats++;
   if(!f){
    box(x-w/2+3,y-h/2+3,w-6,h-6,11,'#162a40');g.strokeStyle=rolling?'#2b435a':color(p)+'aa';g.lineWidth=1;g.stroke()
   }
   const idx=rolling?(p.skin+Math.floor(t*17))%16:p.skin;
-  g.save();g.translate(x,y-13*z*(1-f)-Math.sin(f*Math.PI)*24+(rolling?(t*17%1-.5)*10:0));
-  fruit(idx,19*z*(1-f)+target.r*f,t*6,0);g.restore();
+  const r=19*z*(1-f)+target.r*f;
+  const cy=y-Math.sin(f*Math.PI)*Math.min(12,h*.12)+(rolling?(t*17%1-.5)*6:0);
+  g.save();g.translate(x,cy);fruit(idx,r,t*6,0);g.restore();
   if(!f){
-   text(compactName(p.name,5),x,y+15*z,Math.max(10,14*z),'white',w-12);
-   if(h>52)text(kinds[idx],x,y+31*z,Math.max(10,12*z),ACCENT,w-10)
-  }
+   text(compactName(p.name,5),x,y-32*z,Math.max(10,14*z),'white',w-12);
+   if(h>52)text(kinds[idx],x,y+32*z,Math.max(10,12*z),ACCENT,w-10)
+  }else landing.push({x,y:cy,r,p})
  });
+ if(landing.length)labels(landing);
  if(!paused&&!flat.matches&&seats>(state.seats||0)&&seats%Math.ceil(state.n/5)===0)fx('seat');state.seats=seats
 }
 function trays(t,live){
@@ -889,7 +886,6 @@ function paint(t){
   }
   for(const {x,y,r,p} of live.slice().sort((a,b)=>a.y-b.y)){
    g.save();g.translate(x,y);
-   if(phase==='intro'&&motion){const f=clamp((t-.48*p.slot/state.n)*4,0,1);g.translate(0,-(1-f)*45);g.globalAlpha=f}
    const radius=p.r*(COIN?geo.R:geo.bh)*zoom;
    oval(0,r*.7,radius,radius*.45,'#0106178f');
    if(!lite)glow(0,0,r*1.78,color(p)+'50');
@@ -1300,7 +1296,8 @@ $('mute').onclick=()=>{
  else{const values=read(storage+'BeforeMute','0,72').split(',');volume[0]=clamp(+values[0]||0,0,100);volume[1]=clamp(+values[1]||0,0,100);if(!volume.some(Boolean))volume[1]=72}volume.forEach((v,i)=>keep(storage+i,v));volumes()};
 canvas.onclick=e=>{
  if(phase!=='run'||paused)return;
- const p=spots.find(a=>Math.hypot(a.x-e.offsetX,a.y-e.offsetY)<a.r+9||a.label&&Math.abs(a.label.x-e.offsetX)<a.label.w/2&&Math.abs(a.label.y-e.offsetY)<12)?.p;
+ const tag=spots.find(({label:b})=>b&&Math.abs(b.x-e.offsetX)<=b.w/2&&Math.abs(b.y-e.offsetY)<=b.h/2);
+ const p=(tag||spots.find(a=>Math.hypot(a.x-e.offsetX,a.y-e.offsetY)<a.r+9))?.p;
  focusId=p&&p.id!==focusId?p.id:-1;
 };
 addEventListener('keydown',e=>{
