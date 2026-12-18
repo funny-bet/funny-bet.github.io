@@ -17,9 +17,13 @@ const coin=url.includes('coin-swirl');
   window.requestAnimationFrame=f=>f.name==='frame'?0:raf(f);
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.copied=s}});
  });
- await p.goto(url+'?utm_source=qa&ignore=secret');
+ await p.goto(url+'?utm_source=qa&ignore=secret',{referer:'https://outside.example/path?secret=1'});
+ assert.equal(await p.evaluate(()=>analyticsReferrer),'https://outside.example');
+ assert(!await p.evaluate(()=>JSON.stringify(dataLayer).includes('secret')));
+ assert.equal(await p.evaluate(()=>new URL(document.querySelector('a[href*="forms/d"]').href).searchParams.get('entry.285665836')),coin?'코인 소용돌이':'러닝머신 서바이벌');
+ assert.equal(await p.evaluate(()=>JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@type']),'VideoGame');
  assert.equal(await p.evaluate(()=>mode),coin?'last':'first');
- assert.deepEqual(await p.evaluate(()=>volume),[0,72]);
+ assert.deepEqual(await p.evaluate(()=>volume),[25,72]);
  await p.click('#sound');assert(await p.isVisible('#audio'));
  await p.mouse.click(2,2);await p.waitForFunction(()=>!$('audio').open);
  assert.equal(await p.evaluate(()=>dropSummary([{name:'민수',position:1},{name:'지우',position:2}])),(coin?'첫·2번째 낙하':'첫·2번째 탈락')+' · 민수, 지우');
@@ -40,11 +44,11 @@ const coin=url.includes('coin-swirl');
  await p.click('[data-mode=rank]');
  assert(await p.isDisabled('#start'));
  await p.click('#ranks button:nth-child(4)');await p.click('#ranks button:last-child');
- await p.click('#share');
+ await p.selectOption('#board','alt');await p.click('#share');
  const link=await p.evaluate(()=>copied);
  assert.equal(new URL(link).search,'');
  await p.goto('about:blank');await p.goto(link);
- assert.equal(p.url(),url);
+ assert.equal(p.url(),url);assert.equal(await p.inputValue('#board'),'alt');
  assert.deepEqual(await p.evaluate(()=>[mode,ranks,names.length]),['rank',[4,5],5]);
  await p.click('#start');await p.click('#pause');
  assert(await p.evaluate(()=>paused));await p.click('#pause');
@@ -56,6 +60,8 @@ const coin=url.includes('coin-swirl');
   assert.match(await p.textContent('#duration'),/경기 \d+\.\d초/);
   if(test==='first')assert(await p.evaluate(()=>$('duration').textContent.includes(result.winners[0].time.toFixed(2)+'초')));
   assert.deepEqual(await p.evaluate(()=>result.winners.map(p=>p.position)),test==='rank'?[4,5]:[test==='first'?1:5]);
+  assert(await p.isVisible('#highlight'));
+  await p.click('#highlight');assert(await p.isVisible('#clip'));await p.click('#closemoment');
   await p.click('#copy');assert((await p.evaluate(()=>copied)).includes('오늘의 당첨자'));
   await p.click('#kakao');assert((await p.evaluate(()=>card.content.link.webUrl)).includes('utm_source=kakaotalk'));
   if(test==='rank'){
@@ -83,8 +89,8 @@ const coin=url.includes('coin-swirl');
   assert(await p.evaluate(()=>result.skipped));
  }else assert(await p.evaluate(()=>state.done));
  assert(await p.evaluate(()=>{
-  const duel={live:[{},{}],n:6,t:11},plan={duel:11,end:14};
-  return playRate(duel,plan,'first')===1&&['last','rank'].every(m=>playRate(duel,plan,m)<1)
+  const duel={live:[{},{}],n:6,t:11},plan={duel:11,end:14,duelRate:.8};
+  return ['first','last','rank'].every(m=>playRate(duel,plan,m)<1)
  }));
  for(const [width,height] of [[390,844],[1280,800],[844,390]]){
   await p.setViewportSize({width,height});
@@ -102,6 +108,12 @@ const coin=url.includes('coin-swirl');
   });
   assert(gap>=4.99,'dashboard spacing at '+width+'px: '+gap)
  }
+ await p.emulateMedia({reducedMotion:'reduce'});
+ assert(await p.evaluate(()=>{
+  const s=createRace(['가','나','다','라'],rand,'alt'),plan=planRace(s);
+  while(!s.done&&s.t<60){if(playRate(s,plan)!==1)return false;advance(s)}
+  return s.done&&JSON.stringify(plan.order)===JSON.stringify(s.out.map(p=>[p.id,p.time,p.saves]));
+ }));
  assert.deepEqual(errors,[]);
  console.log('PASS',url);
  }finally{await b.close()}

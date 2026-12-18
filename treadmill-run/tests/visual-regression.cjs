@@ -41,7 +41,7 @@ const coin=url.includes('coin-swirl');
       if(b.x!==x||b.y+b.h/2>=y-r)issues.push('landing '+n);
      }
     };
-    try{paint(n>8?2.45:2.0)}finally{labels=original}
+    try{paint(1.87)}finally{labels=original}
     if(count!==n)issues.push('missing landing names '+n);
     phase='run';
     for(let step=0;step<4500&&!state.done;step++){
