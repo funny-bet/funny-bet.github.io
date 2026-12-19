@@ -391,19 +391,19 @@ function beltStep(p,s){
  p.prev=1-p.y;
  if(p.left--<=0){
   p.left=Math.round((.4+s.random()*.5)/dt);
-  p.push=.27+(s.random()-.5)*.49;
-  p.side=(s.random()-.5)*.68;
+  p.push=(s.t<3?.27:s.n===3?.31:s.n===4?.30:.275)+(s.random()-.5)*(s.t<3?.49:s.n<=4?1.04:1.24);
+  p.side=(s.random()-.5)*(s.t<3?.68:s.n<=4?1.7:2.05);
  }
- const speed=beltRate(s), belt=.288*speed+Math.max(0,s.t-19)*.037;
+ if(p.knock)p.knock*=Math.exp(-dt*3.8);const speed=beltRate(s), belt=.288*speed+Math.max(0,s.t-19)*.037;
  const sprint=(s.t>9?.077:0)+(Math.min(1.6,speed)-beltSpeed(s.t))*.288+(s.t>=16?.033:0);
  const opening=s.n===3&&s.t<8?.003:0;
  const boost=s.t<p.secondWind?-.64:s.t<p.rush?-.4:s.t<p.slip?.3:s.t<p.wet?.15:0;
- p.v+=(belt-p.push-sprint+opening+boost-p.v)*6*dt;
+ p.v+=(belt-p.push-sprint+opening+boost+(p.knock||0)-p.v)*6*dt;
  p.u+=(p.side-p.x*.32-p.u)*5*dt;
  p.roll+=dt*(belt-p.v)/p.r;
 }
 function resolve(s,a,b){
- let x=b.x-a.x,y=b.y-a.y,R=a.r+b.r,d2=x*x+y*y;
+ let x=b.x-a.x,y=b.y-a.y,R=(a.r+b.r)*(s.t<3?1:1.05),d2=x*x+y*y;
  if(d2>=R*R)return;
  const d=Math.sqrt(d2)||1e-6;
  if(!d2){x=d;y=0}
@@ -412,9 +412,10 @@ function resolve(s,a,b){
  a.x-=x*gap;a.y-=y*gap;b.x+=x*gap;b.y+=y*gap;
  const approach=(a.u-b.u)*x+(a.v-b.v)*y;
  if(approach<=0)return;
- const j=approach*(COIN?.84:1.20);
+ const j=approach*(s.t<3?1.2:s.n<=4?1.82:2);
  a.u-=x*j;a.v-=y*j;b.u+=x*j;b.v+=y*j;
- if(approach>(COIN?.18:.12)&&s.t-a.hit>.14&&s.t-b.hit>.14){
+ if(approach>.09&&s.t-a.hit>.16&&s.t-b.hit>.16){
+  if(s.t>3){a.knock=clamp((a.knock||0)-y*j*(s.n<=4?2.3:2.8),-.8,.8);b.knock=clamp((b.knock||0)+y*j*(s.n<=4?2.3:2.8),-.8,.8);if(-y*j>.03)a.pressAt=s.t;if(y*j>.03)b.pressAt=s.t}
   s.contacts++;a.hit=b.hit=s.t;a.lean=-x;b.lean=x;
   if(!s.crisis&&!s.out.length&&s.impacts<2&&approach>(COIN?.55:.22)&&s.t>(s.lastImpact??-.3)+1.65){
    s.lastImpact=s.t;signal(s,'impact',null,s.impacts++?'밀어낸다!':'쾅!')
@@ -550,6 +551,7 @@ function advance(s){
     p.x=nx*.96;p.y=ny*.96;p.u-=1.6*vr*nx;p.v-=1.6*vr*ny;
    }
   }else{
+   if(p.y>.85&&p.prev>=.15&&s.t-(p.pressAt??-10)<.8){s.interactions=(s.interactions||0)+1;p.pressAt=-10}
    const rail=s.width/2-p.r;
    if(Math.abs(p.x)>rail){p.x=Math.sign(p.x)*rail;p.u*=-.64}
    if(p.y<.18){p.y=.18;p.v=Math.abs(p.v)*.7}

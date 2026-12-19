@@ -18,16 +18,16 @@ const digest=require('crypto').createHash('sha256');
 let seed=Number(process.argv[4]||772609);
 function random(){seed=(seed+0x6D2B79F5)|0;let x=Math.imul(seed^seed>>>15,1|seed);x^=x+Math.imul(x^x>>>7,x|61);return ((x^x>>>14)>>>0)/4294967296}
 const fix=x=>+x.toFixed(2),q=(xs,p=.5)=>fix(xs.slice().sort((a,b)=>a-b)[Math.ceil(xs.length*p)-1]);
-for(let n of [3,4,6,8]){
+for(let n of (process.argv[5]?[Number(process.argv[5])]:[3,4,6,8])){
  const names=Array.from({length:n},(_,i)=>'P'+i),total=[],first=[],drop=[],duels=[],saved=Array(n).fill(0),expected=saved.slice(),variance=saved.slice(),w=saved.slice(),slot=saved.slice(),skins=Array(16*n).fill(0);
- const gaps=[],calls=[],tries=[],backs=[],hist=[0,0,0,0],finals={};
+ const contactGaps=[],interactions=[];const gaps=[],calls=[],tries=[],backs=[],hist=[0,0,0,0],finals={};
  let changes=0,observed=0,early=0,late=0,totalEvents=0;
  let dangerTurns=0,lastFlip=0,revives=0,holds=0,duelEvent=0,duelSave=0,identical=0,maxRaw=0;
  for(let k=0;k<rounds;k++){
   const s=createRace(names,random), plan=planRace(s);
   let t=0,start=null,fall=null,duel=null,prev=null,next=0,switchAt=-10,duelAction=false,comeback=false,lastSeq=0;
   const risks=[],stamps=[0],spoken=new Set(),events=[];
-  let nextHud=0;
+  let nextHud=0,lastContact=0,lastContactAt=-1;const contactTimes=[0];
   while(!s.done&&s.t<60){
    if(s.live.length===2&&duel===null)duel=t;
    if(t>=next){
@@ -37,7 +37,8 @@ for(let n of [3,4,6,8]){
     if(prev&&!prev.position&&prev!==risk){dangerTurns++;switchAt=t}prev=risk
    }
    t+=dt/playRate(s,plan,COIN?'last':'first');s.clock=t;advance(s);
-   if(t>=nextHud){
+   if(s.contacts!==lastContact){lastContact=s.contacts;if(t-lastContactAt>.65){contactTimes.push(t);lastContactAt=t}}
+   if(!process.env.BENCH_FAST&&t>=nextHud){
     const cue=commentary(s);
     if(cue.words)spoken.add(cue.key);
     nextHud=t+1/60
@@ -69,6 +70,7 @@ for(let n of [3,4,6,8]){
    const before=riskAt(time);
    observed++;changes+=Number(risks.some(([at,id])=>at>time&&at<=time+1&&id!==before))
   }
+  contactTimes.push(...stamps,t);contactTimes.sort((a,b)=>a-b);contactGaps.push(Math.max(...contactTimes.slice(1).map((v,i)=>v-contactTimes[i])));interactions.push(s.interactions||0);
   stamps.push(t);gaps.push(Math.max(...stamps.slice(1).map((v,i)=>v-stamps[i])));
   calls.push(spoken.size);tries.push(s.out.reduce((a,p)=>a+p.tries,0));backs.push(s.out.reduce((a,p)=>a+p.saves,0));
   first.push(start);drop.push(fall);total.push(t);duels.push(t-(duel??t));
@@ -80,7 +82,7 @@ for(let n of [3,4,6,8]){
  const sx=skins.reduce((sum,v,i)=>{let o=i-i%n,e=skins.slice(o,o+n).reduce((a,b)=>a+b)/n;return sum+(v-e)**2/(e||1)},0);
  const residual=saved.map((v,i)=>v-expected[i]),offset=residual.reduce((a,b)=>a+b)/Math.max(1,variance.reduce((a,b)=>a+b));
  const rx=residual.reduce((a,v,i)=>a+(v-offset*variance[i])**2/(variance[i]||1),0);
- console.log(JSON.stringify({n,rounds,events:fix(totalEvents/rounds),hist,finals,flip1:fix(100*changes/observed),predict3:fix(100*early/rounds),predict15:fix(100*late/rounds),gap:q(gaps),calls:q(calls),holdsMedian:q(tries),savesMedian:q(backs),total:q(total),p90:q(total,.9),max:q(total,1),rawMax:fix(maxRaw),event:q(first),fall:q(drop),holds:fix(holds/rounds),saves:fix(revives/rounds),flips:fix(dangerTurns/rounds),late:100*lastFlip/rounds,duel:q(duels),action:100*duelEvent/rounds,duelSave:100*duelSave/rounds,id:chi(w,n-1),slot:chi(slot,n-1),skin:COIN?null:tail(sx,15*(n-1)),saveP:revives?tail(rx,n-1):null,identical}))
+ console.log(JSON.stringify({n,rounds,events:fix(totalEvents/rounds),hist,finals,flip1:fix(100*changes/observed),predict3:fix(100*early/rounds),predict15:fix(100*late/rounds),gap:q(gaps),contactGap:q(contactGaps),interaction:q(interactions),calls:process.env.BENCH_FAST?null:q(calls),holdsMedian:q(tries),savesMedian:q(backs),total:q(total),p90:q(total,.9),max:q(total,1),rawMax:fix(maxRaw),event:q(first),fall:q(drop),holds:fix(holds/rounds),saves:fix(revives/rounds),flips:fix(dangerTurns/rounds),late:100*lastFlip/rounds,duel:q(duels),action:100*duelEvent/rounds,duelSave:100*duelSave/rounds,id:chi(w,n-1),slot:chi(slot,n-1),skin:COIN?null:tail(sx,15*(n-1)),saveP:revives?tail(rx,n-1):null,identical}))
 }
 
 console.log('race-digest',digest.digest('hex'));

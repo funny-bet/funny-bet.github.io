@@ -360,7 +360,7 @@ function createRace(names,random,board='random'){
  for(let i=0;i<n;i++){
   let p={...seats[i],slot:i,skin:COIN?i:kinds[i],x:0,y:0,u:0,v:0,roll:0,hit:-10,turns:0,tries:0,saves:0,chance:0,variance:0,success:0,trail:[],left:0};
   if(COIN){
-   const a=phase+i*TAU/n, speed=orbit(.92)*(.97+random()*.06);
+   const a=phase+i*TAU/n, speed=orbit(.92)*(.935+random()*.13);
    p.x=.92*Math.cos(a);p.y=.92*Math.sin(a);p.u=-speed*Math.sin(a);p.v=speed*Math.cos(a);
    p.r=n>14?.038:n>8?.044:.052;
   }else{
@@ -407,10 +407,11 @@ function resolve(s,a,b){
  a.x-=x*gap;a.y-=y*gap;b.x+=x*gap;b.y+=y*gap;
  const approach=(a.u-b.u)*x+(a.v-b.v)*y;
  if(approach<=0)return;
- const j=approach*(COIN?.84:1.20);
+ const j=approach*(COIN?1.12:1.20);
  a.u-=x*j;a.v-=y*j;b.u+=x*j;b.v+=y*j;
  if(approach>(COIN?.18:.12)&&s.t-a.hit>.14&&s.t-b.hit>.14){
   s.contacts++;a.hit=b.hit=s.t;a.lean=-x;b.lean=x;
+  if(x*a.x+y*a.y>.05)a.pressAt=s.t;if(x*b.x+y*b.y<-.05)b.pressAt=s.t;
   if(!s.crisis&&!s.out.length&&s.impacts<2&&approach>(COIN?.55:.22)&&s.t>(s.lastImpact??-.3)+1.65){
    s.lastImpact=s.t;signal(s,'impact',null,s.impacts++?'밀어낸다!':'쾅!')
   }
@@ -567,6 +568,7 @@ function advance(s){
   if(p.grip||fallen.includes(p))continue;
   if(COIN){
    const r=Math.hypot(p.x,p.y);
+   if(r<.215&&p.prev>=.215&&s.t-(p.pressAt??-10)<.8){s.interactions=(s.interactions||0)+1;p.pressAt=-10}
    if(r<rim(s)){if(p.tries<2)catchEdge(s,p);else fallen.push(p)}
    if(r>.96){
     const nx=p.x/r,ny=p.y/r,vr=Math.max(0,p.u*nx+p.v*ny);
