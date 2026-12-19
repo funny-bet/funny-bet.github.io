@@ -15,9 +15,16 @@ h1{font-size:clamp(19px,1.5vw,24px);line-height:1.35}
 .eyebrow{font:bold 10px/1.5 Arial;letter-spacing:2px;color:var(--gold)}
 .icon{width:40px;height:40px;padding:0;flex:none;background:#111b2bed}
 form{overflow:auto;scrollbar-width:thin;padding:2px 22px 16px;flex:1}
-fieldset{border:none;padding:0;margin:0;min-width:0}
-legend,label,.row{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:700}legend{padding:0;margin:14px 0 10px}.row{justify-content:space-between;margin:19px 0 10px}
-.num{font:bold 11px Arial;letter-spacing:1px;color:var(--gold);margin-right:2px}
+label,.row{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:700}.row{justify-content:space-between;margin:19px 0 10px}
+.settings-card{min-width:0;background:#111c2e;border:1px solid #2a3951;border-radius:12px;padding:10px;margin:0 0 10px}
+.card-head{display:flex;gap:7px;align-items:center;min-height:28px;margin-bottom:8px;font-size:14px;font-weight:750}
+.roster-head{justify-content:space-between}
+.roster-head label,.course label{gap:7px;font-weight:750}
+.num{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;background:rgba(var(--rgb),.11);border:1px solid rgba(var(--rgb),.19);border-radius:6px;font:bold 11px Arial;letter-spacing:.5px;color:var(--gold)}
+.settings-card .hint{margin:8px 0 0}
+.settings-card #ranks button{min-width:0}
+.settings-card .chips{margin-block:8px}
+#setup{padding-inline:14px;overflow-anchor:none;overscroll-behavior-y:contain}
 .group{display:flex;gap:4px;border-radius:13px;padding:4px;background:#080f1b;border:1px solid var(--line)}
 .group button{flex:1;padding:7px 0;min-height:38px;border:0;border-radius:9px;background:transparent;color:#abbad1;font-size:13px}
 .group button[aria-pressed=true]{color:var(--gold);background:rgba(var(--rgb),.13);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.27)}
@@ -65,7 +72,7 @@ dialog .row{margin:0 0 14px}dialog h2{font-size:19px}dialog p{font-size:14px;lin
 #status{grid-column:1/-1;text-align:center;color:var(--gold)}#status:empty{display:none}
 #again{font-size:15px}
 #shade{display:none}
-@media(max-height:782px){.brand{padding-block:12px}.row{margin-top:12px}legend{margin-top:8px}textarea{height:68px}.launch{padding-block:10px}}
+@media(max-height:782px){.brand{padding-block:12px}.row{margin-top:12px}textarea{height:68px}.launch{padding-block:10px}}
 @media(max-width:880px),(max-height:530px){
  .app{display:block;min-height:0}.stage{height:100%}
  aside{position:absolute;inset:auto 0 0;max-height:90dvh;width:min(100%,520px);margin:auto;border-radius:22px 22px 0 0;box-shadow:0 -12px 70px #0006;border:1px solid #ffffff26}
@@ -216,25 +223,30 @@ h1{font-size:clamp(16px,1.26vw,20px);white-space:nowrap}
       74%{transform:scale(1.06);color:var(--coffee-text-glow);text-shadow:0 0 4px var(--coffee-shadow);}
       94%{transform:scale(1);color:inherit;text-shadow:none;}
     }
-.course{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px}
+.course{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px}
 .course select{min-width:112px;background:#101c30;color:var(--gold);border:1px solid var(--line);padding:8px 9px;border-radius:10px;font-size:14px;font-weight:700}
 #autoReplay{position:absolute;z-index:1;display:grid;place-items:center;background:#080f20f5;overflow:hidden;border-radius:12px}
 #autoReplay canvas{position:static;width:auto;height:100%;max-width:100%;object-fit:contain;min-height:0}
 #skipReplay{position:absolute;right:6px;top:5px;font-size:12px;background:#081326e6;min-height:32px;padding:5px 10px}
 #highlight{font-size:12px;min-height:32px;padding:4px 9px;margin-left:auto;color:var(--gold)}
-@media(max-height:780px){.course{margin-block:6px}.course select{padding-block:6px}}
+@media(max-height:780px){.settings-card{padding:8px;margin-bottom:8px}.card-head{margin-bottom:6px}.course select{padding-block:6px}}
+@media(max-height:530px){.settings-card{padding:7px 9px;margin-bottom:6px}.card-head{min-height:26px;margin-bottom:5px}}
+@media(max-width:380px){#setup{padding-inline:10px}.settings-card{padding-inline:8px}.settings-card .tools{gap:4px}}
+@media(max-width:880px),(max-height:530px){#setup #links{margin-inline:-14px}}
+@media(max-width:380px){#setup #links{margin-inline:-10px}}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"코인 소용돌이","url":"https://funny-bet.github.io/coin-swirl/","inLanguage":"ko-KR","description":"이름만 넣고 2~20명이 즐기는 무료 커피 내기 게임. 기본판과 핀볼에서 구멍에 빠질 듯 살아나는 동전을 지켜보세요. 첫 낙하, 마지막 동전, 원하는 순서로 당첨자를 뽑습니다.","applicationCategory":"GameApplication","operatingSystem":"Web","image":"https://funny-bet.github.io/coin-swirl/og-image.png","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":20},"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script></head>
 <body><main class="app expanded" id="app" tabindex="-1">
 <div id="shade"></div>
-<aside id="panel"><div class="brand"><div class="logo"><i aria-hidden="true">◎</i><div><div class="eyebrow">FUNNY BET &nbsp; / &nbsp; 02</div><h1>코인 소용돌이</h1></div></div><nav aria-label="게임 도구"><a class="icon" href="../" aria-label="홈" title="게임 목록" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg></a><button class="icon" id="sound" aria-label="소리 설정" title="소리 설정" aria-haspopup="dialog" aria-controls="audio"><svg class="ico-volume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><g class="sound-cross"><path d="M4 4l16 16M20 4 4 20" stroke="var(--panel-2)" stroke-width="4"/><path d="M4 4l16 16M20 4 4 20" stroke="currentColor" stroke-width="2"/></g></svg></button><button class="icon" id="fold" title="설정 접기" aria-label="설정 접기"><svg class="panelIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M5 9L12 16 19 9"/></svg></button></nav></div>
+<aside id="panel"><div class="brand"><div class="logo"><i aria-hidden="true">◎</i><div><div class="eyebrow">FUNNY BET</div><h1>코인 소용돌이</h1></div></div><nav aria-label="게임 도구"><a class="icon" href="../" aria-label="홈" title="게임 목록" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 10L12 3 21 10V21H15V14H9V21H3Z"/></svg></a><button class="icon" id="sound" aria-label="소리 설정" title="소리 설정" aria-haspopup="dialog" aria-controls="audio"><svg class="ico-volume" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><g class="sound-cross"><path d="M4 4l16 16M20 4 4 20" stroke="var(--panel-2)" stroke-width="4"/><path d="M4 4l16 16M20 4 4 20" stroke="currentColor" stroke-width="2"/></g></svg></button><button class="icon" id="fold" title="설정 접기" aria-label="설정 접기"><svg class="panelIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M5 9L12 16 19 9"/></svg></button></nav></div>
 <form id="setup" autocomplete="off">
-<fieldset><legend><span class="num">01</span>당첨 방식</legend>
+<section class="settings-card" aria-labelledby="modeTitle"><div class="card-head" id="modeTitle"><span class="num" aria-hidden="true">01</span>당첨 방식</div>
 <div class="group" id="modes"><button type="button" data-mode="last">마지막 동전</button><button type="button" data-mode="first">첫 낙하</button><button type="button" data-mode="rank">순서 지정</button></div>
-<p class="hint" id="rule"></p><div id="ranks" hidden></div><div id="pairs" class="tools" hidden><button type="button" id="twoFirst">처음 두 명</button><button type="button" id="twoLast">마지막 두 명</button></div></fieldset>
-<div class="row"><label for="participantsInput"><span class="num">02</span>참가자 명단</label><span id="count"></span></div>
+<p class="hint" id="rule"></p><div id="ranks" hidden></div><div id="pairs" class="tools" hidden><button type="button" id="twoFirst">처음 두 명</button><button type="button" id="twoLast">마지막 두 명</button></div></section>
+<section class="settings-card" aria-labelledby="rosterTitle"><div class="card-head roster-head"><label id="rosterTitle" for="participantsInput"><span class="num" aria-hidden="true">02</span>참가자 명단</label><span id="count"></span></div>
 <textarea id="participantsInput" maxlength="2000" placeholder="예) 민수, 지우, 찬영, 아영" spellcheck="false"></textarea><div id="warning" role="status"></div><div class="chips" id="chips"></div>
 <div class="tools"><button type="button" id="mix" class="tool" aria-label="섞기" title="섞기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 6H6Q9 6 12 12T18 18H21M3 18H6L9 15M15 9L18 6H21M18 3L21 6 18 9M18 15L21 18 18 21"/></svg>섞기</button><button type="button" id="clear" class="tool" aria-label="초기화" title="초기화"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 5V11H9M3 11A9 9 0 1 1 5 18"/></svg>초기화</button><button type="button" id="share" class="tool" aria-label="링크 복사" title="링크 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M10 13A5 5 0 0 1 10 6L13 3A5 5 0 0 1 20 10L17 13M14 11A5 5 0 0 1 14 18L11 21A5 5 0 0 1 4 14L7 11"/></svg>링크 복사</button></div>
-<div class="course"><label for="board"><span class="num">03</span>경기장</label><select id="board"><option value="base">기본</option><option value="random">무작위</option><option value="alt">핀볼</option></select></div>
+</section>
+<section class="settings-card course" aria-labelledby="boardTitle"><label id="boardTitle" for="board"><span class="num" aria-hidden="true">03</span>경기장</label><select id="board"><option value="base">기본</option><option value="random">무작위</option><option value="alt">핀볼</option></select></section>
 <div id="links"><nav><button id="how" type="button">게임 설명 ↓</button><span aria-hidden="true"> | </span><button id="faqLink" type="button">자주 묻는 질문 ↓</button></nav><a class="caffeine" id="support" href="https://link2.my/@arenaroyale" target="_blank" rel="noopener noreferrer" title="후원 페이지(외부)로 이동"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a2 2 0 0 1 0 4h-2M2 22h19M8 3v3m5-3v3"/></svg><span>개발자 카페인 충전해주기</span><small aria-hidden="true">↗</small></a><p>즐겨주시는 것만으로도 감사합니다.</p><a href="https://docs.google.com/forms/d/e/1FAIpQLSfdg3AcpKnWe7MtBjrOZ59-A9Wzc0SI8_DnK8wNIcIyzIrIew/viewform?usp=pp_url&amp;entry.285665836=%EC%BD%94%EC%9D%B8%20%EC%86%8C%EC%9A%A9%EB%8F%8C%EC%9D%B4" rel="noopener noreferrer" target="_blank">건의하기 ↗</a></div>
 </form>
 <div class="launch"><button id="previous" hidden>직전 결과</button><button type="button" id="start" class="primary" aria-label="게임 시작" title="게임 시작"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M6 4 20 12 6 20Z"/></svg>게임 시작</button><a id="video" hidden>녹화 영상 다운로드</a></div></aside>

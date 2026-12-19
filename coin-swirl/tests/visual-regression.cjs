@@ -26,6 +26,9 @@ const coin=url.includes('coin-swirl');
    const rng=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
    for(const n of [2,3,6,8,14,MAX_PLAYERS]){
     idle();roster.value=Array.from({length:n},(_,i)=>'이름'+(i+1)).join(' ');refresh();resize();
+    const cards=[...$('setup').querySelectorAll('.settings-card')];
+    if(cards.map(c=>c.getAttribute('aria-labelledby')).join(',')!=='modeTitle,rosterTitle,boardTitle'||document.querySelector('.eyebrow').textContent!=='FUNNY BET')issues.push('settings cards');
+    if(cards.some(c=>c.scrollWidth>c.clientWidth+1))issues.push('card overflow '+n);
     const r=$('start').getBoundingClientRect();
     if(r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1||document.documentElement.scrollWidth>innerWidth)issues.push('layout '+n);
     const icon=$('start').querySelector('svg').getBoundingClientRect();
