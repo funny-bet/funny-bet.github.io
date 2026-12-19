@@ -40,6 +40,8 @@ canvas{display:block;width:100%;height:100%;touch-action:manipulation}
 .tag{color:var(--gold);display:flex;align-items:center;gap:8px}.tag:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%;box-shadow:0 0 10px currentColor}
 .timer{letter-spacing:1px}.focus,.bottom,.toast{left:50%;transform:translateX(-50%);max-width:94%;width:max-content;text-align:center;pointer-events:none;overflow-wrap:anywhere}
 .focus{top:73px;color:var(--gold);font-size:17px;line-height:1.2;max-width:90%;padding:8px 16px}
+.bottom:empty{display:none}
+.stage.resume #game{cursor:pointer}
 .bottom{bottom:max(22px,env(safe-area-inset-bottom));padding:10px 20px;font-size:14px;color:#e1e9f8}
 .toast{position:fixed;bottom:94px;z-index:6;max-width:90%;background:#172337}
 #openSettings{display:none}
@@ -221,6 +223,11 @@ h1{font-size:clamp(16px,1.26vw,20px);white-space:nowrap}
 #skipReplay{position:absolute;right:6px;top:5px;font-size:12px;background:#081326e6;min-height:32px;padding:5px 10px}
 #highlight{font-size:12px;min-height:32px;padding:4px 9px;margin-left:auto;color:var(--gold)}
 @media(max-height:780px){.course{margin-block:6px}.course select{padding-block:6px}}
+.consoleHud #pinned{bottom:max(6px,env(safe-area-inset-bottom));padding-block:3px}
+.consoleHud #skip{min-height:34px}
+.consoleHud .bottom{bottom:max(8px,env(safe-area-inset-bottom));padding:7px 14px}
+.consoleHud .top{justify-content:flex-end}
+.consoleHud .tag,.consoleHud .timer{display:none}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"러닝머신 서바이벌","url":"https://funny-bet.github.io/treadmill-run/","inLanguage":"ko-KR","description":"2~16명이 과일과 물건으로 달리는 무료 랜덤 추첨 게임. 장애물을 피하고 벨트 끝에서 다시 올라올 수 있을까요? 첫 탈락, 최후 생존, 원하는 순서로 당첨자를 뽑습니다.","applicationCategory":"GameApplication","operatingSystem":"Web","image":"https://funny-bet.github.io/treadmill-run/og-image.png","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":16},"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script></head>
 <body><main class="app expanded" id="app" tabindex="-1">
 <div id="shade"></div>
@@ -576,8 +583,16 @@ function base(){
  const short=H<510,top=short?43:W<600&&H<760?143:103,bottom=short?60:111,free=H-top-bottom;
  const aspect=W<560&&H>650?.94:.818;
  const R=Math.min((W-10)/2.29,free/(short?1.88:1.95));
- const bh=Math.min(free*.84,(W-12)/(state.width+.23));
- geo={R,aspect,Y:(H+top-bottom)/2,bh,bw:bh*state.width,short};
+ // Spread the drawing across the available width without changing race coordinates.
+ const roomy=W>=660&&H>=610;
+ const oldHeight=free*.84;
+ const topEdge=roomy?132:top+free*.08;
+ const foot=roomy?clamp(H*.184,121,184):bottom+free*.08;
+ const space=W>=840&&state.n<=8?Math.max(W-395,W*.53):W-24;
+ const bh=roomy?Math.min(H-topEdge-foot,(W-26)/(state.width+.23)):Math.min(oldHeight,(W-12)/(state.width+.23));
+ const bw=roomy?Math.min(Math.max(bh*state.width,Math.min(space/1.23,oldHeight*state.width*1.28)),(W-26)/1.23):bh*state.width;
+ const Y=roomy?topEdge+bh/2:(H+top-bottom)/2;
+ geo={R,aspect,Y,bh,bw,bx:bw/state.width,short,console:roomy&&bw>=244};
  plate=document.createElement('canvas');plate.width=canvas.width;plate.height=canvas.height;
  g=plate.getContext('2d');g.scale(dpr,dpr);g.fillStyle=rad(W*.49,H*.47,Math.max(W,H)*.7,COIN?'#283853':'#203e4c','#101b31','#050b15','#04070e');g.fillRect(0,0,W,H);
  for(let i=-H;i<W+H;i+=54){
@@ -630,6 +645,8 @@ function funnel(R){
 }
 function machine(w,h){
  const a=w/2,b=h/2,k=Math.min(w*.115,50);
+ g.save();g.shadowBlur=lite?0:28*dpr;g.shadowColor='#35efd57a';
+ box(-a-k-1,-b-k-1,w+k*2+2,h+2*k+2,23,'#6af8df85');g.restore();
  const alloy=lin(-a-k,0,a+k,0,'#20354b','#88acc6','#d2ebf7','#2b5265','#477992','#172536');
  box(-a-k,-b-k,w+k*2,h+2*k,22,'#050915');
  box(-a-k*.85,-b-k*.82,w+k*1.7,h+1.55*k,18,alloy);
@@ -653,7 +670,7 @@ function machine(w,h){
 function belt(t){
  const {bw:w,bh:h}=geo,a=w/2,b=h/2;
  g.save();g.beginPath();g.rect(-a,-b,w,h);g.clip();
- g.fillStyle=lin(-a,0,a,0,'#0b1525','#21354c','#24374c','#182d41','#091627');g.fillRect(-a,-b,w,h);
+ g.fillStyle=lin(-a,0,a,0,'#101e30','#263f59','#2b4560','#203854','#0b1b30');g.fillRect(-a,-b,w,h);
  const dist=h*.288*state.travel;
  for(let j=0;j<(lite?1:2);j++){g.fillStyle=j?'#01071466':'#9eccfb16';for(let i=-b+dist%6;i<b;i+=lite?12:6)g.fillRect(-a,i+j,w,1)}
  for(let y=-b-h/5+dist%(h/5);y<b;y+=h/5){
@@ -771,7 +788,7 @@ function project(p,zoom){
   x+=(p.fromX-x)*k;y+=(p.fromY-y)*k;
   if(!COIN)y+=k*.083-Math.sin(u*Math.PI)*.16
  }
- return {x:W/2+x*(COIN?R:bh)*zoom,y:Y+(COIN?y*R*geo.aspect:(y-.5)*bh)*zoom,r:r*zoom,p};
+ return {x:W/2+x*(COIN?R:geo.bx)*zoom,y:Y+(COIN?y*R*geo.aspect:(y-.5)*bh)*zoom,r:r*zoom,p};
 }
 function speedNow(){return beltRate(state)}
 function danger(p){return COIN?Math.hypot(p.x,p.y)<.215:p.y>.85}
@@ -845,21 +862,25 @@ function rail(t){
   for(let i=-a+4;i<a-14;i+=19)poly('#ff392f',i,b+3,i+10,b+3,i+17,b+k*.46,i+7,b+k*.46);
   g.restore()
  }
- const wide=w>275&&!geo.short;
- const mw=wide?Math.min(w*.9,298):Math.min(w,91),mh=geo.short?20:29;
+ const wide=geo.console&&phase==='run';
+ const mw=wide?Math.min(w*.98,340):Math.min(w,91),mh=geo.short?20:wide?34:29;
  // Leave a gap above the highest legal nameplate, including its full height.
  const labelH=(state.live.length>10?11:W<540?12:14)+8;
  const clearance=labelH+10+clamp(h*(state.live[0]?.r??.049),9,34)-h*.07;
  const y=-b-Math.max(k*.41+(geo.short?0:4),clearance+mh/2);
  const duel=state.live.length===2&&phase==='run';
- if(phase==='run'&&W<900&&geo.Y+y-mh/2<(duel?124:99)&&w+200<W&&(duel||commentary(state).words)){
+ if(!wide&&phase==='run'&&W<900&&geo.Y+y-mh/2<(duel?124:99)&&w+200<W&&(duel||commentary(state).words)){
   const x=-a-66;
   box(x-35,y-mh/2,70,mh,9,'#041221');text(speed.toFixed(1)+'×',x,y,geo.short?12:15,lamp);return
  }
  box(-mw/2,y-mh/2,mw,mh,7,'#041221');g.strokeStyle=lamp+'90';g.lineWidth=1;g.stroke();
  const pop=!flat.matches&&burst>0?Math.max(0,.28-(t-burst))*10:0;
  text(speed.toFixed(1)+'×',0,y,(geo.short?12:16)+pop,lamp);
- if(wide){text($('timer').textContent,-mw*.33,y,12,'#bbcddd');text(state.live.length+' / '+state.n,mw*.33,y,12,'#bbcddd')}
+ if(wide){
+  for(const side of [-1,1])box(side*mw/6,y-7,1,14,0,'#365063');
+  text($('timer').textContent,-mw*.33,y,13,'#e2edf9');
+  text('생존 '+state.live.length+' / '+state.n,mw*.33,y,13,'#e2edf9',mw*.30)
+ }
 }
 function coinLight(t){
  const active=state.live.filter(danger),motion=!flat.matches;
@@ -1054,7 +1075,7 @@ function eventArt(t,zoom){
    const a=flat.matches?0:TAU*f;ring(R*1.055,'#ffdf85',4,a,a+1.8);
   }
  }else{
-  if(state.out.length&&W>650&&!state.live.some(p=>p.grip)&&H/2-bh/2>104){
+  if(state.out.length&&W>650&&!geo.console&&!sidePanelWidth()&&!state.live.some(p=>p.grip)&&H/2-bh/2>104){
    const pile=state.out.slice(-9),w=Math.min(bw,pile.length*23+26),y=bh/2+Math.min(geo.bw*.115,50)+18;
    box(-w/2,y-8,w,20,8,'#192e41');box(-w/2,y+6,w,3,1,'#3b7682');
    pile.forEach((p,i)=>{
@@ -1063,7 +1084,7 @@ function eventArt(t,zoom){
    })
   }
   if(e&&e.type!=='dash'){
-   const x=bh*e.x,y=(hazardY(state)-.5)*bh,r=bh*.052;
+   const x=geo.bx*e.x,y=(hazardY(state)-.5)*bh,r=bh*.052;
    g.beginPath();g.rect(-bw/2,-bh/2,bw,bh);g.clip();g.translate(x,y);
    if(e.type==='water'){
     oval(0,0,r*2.3,r*1.55,'#50ccff5a');g.strokeStyle='#71e2ff';g.lineWidth=1.6;g.stroke();
@@ -1197,41 +1218,152 @@ function commentary(s){
  if(hit?.kind==='impact'&&now-hit.at<.63)return {words:hit.title,key:'bump'+hit.t};
  return {}
 }
+function speedTrack(t){
+ const lower=geo.Y+geo.bh/2,trim=Math.min(geo.bw*.115,50);
+ if(geo.short||state.live.some(p=>p.grip)||!$('pinned').hidden||$('banner').textContent)return;
+ const speed=speedNow(),duel=state.n>2&&state.live.length===2;
+ const next=speed===2?state.event.end:duel||t>=16?null:t<8?8:16;
+ const remaining=next?Math.ceil(next-t):0;
+ const msg=speed===2?'질주 '+remaining+'초':next?'가속까지 '+remaining+'초':'최고 단계';
+ const tint=speed===2?'#ff8886':speed>=1.3?'#ffce7a':ACCENT;
+ const y=H-45,w=Math.min(W-36,Math.max(300,Math.min(geo.bw,396))),x=(W-w)/2;
+ if(y-24<lower+trim+10||!sidePanelWidth()&&atRisk(t).length&&state.live.length>2&&W>=330)return;
+ box(x,y-24,w,48,14,'#091629f2');g.strokeStyle='#6587a859';g.lineWidth=1;g.stroke();
+ const span=w-134,origin=x+25;
+ for(let i=0;i<3;i++){
+  const px=origin+span*i/2;
+  text(['1.0×','1.3×','1.6×'][i],px,y-6,12,speed===[1,1.3,1.6][i]?tint:'#adc2d7');
+  if(i<2)box(px,y+9,span/2,3,1.5,'#32475d')
+ }
+ const done=duel?1:clamp(t/16,0,1);
+ box(origin,y+9,span*done,3,1.5,tint);
+ for(let i=0;i<3;i++)dot(origin+span*i/2,y+10.5,3.3,i/2<=done?tint:'#7489a1');
+ text(msg,x+w-49,y,12,tint,84)
+}
+function panelOffset(){
+ // Reserve the largest camera zoom, so the cards never drift during a duel.
+ return (geo.bw/2+Math.min(geo.bw*.115,50))*1.026
+}
+function sidePanelWidth(){
+ if(geo.short||W<660)return 0;
+ const free=Math.floor(W/2-panelOffset()-34);
+ return free>=134?Math.min(174,free):0
+}
+function panel(x,y,w,h,title,tint){
+ g.save();
+ box(x,y,w,h,14,lin(x,y,x,y+h,'#102138f7','#071323f7'));
+ g.lineWidth=1;g.strokeStyle=tint+'5e';g.stroke();
+ box(x+14,y+14,3,13,1.5,tint);
+ g.textAlign='left';g.textBaseline='middle';g.font='bold '+(w<155?13:14)+'px system-ui,sans-serif';
+ g.fillStyle='#eef6ff';g.fillText(title,x+25,y+21,w-31);
+ box(x+13,y+39,w-26,1,0,'#ffffff1c');g.restore()
+}
+function edgeDistance(p){
+ if(p.grip)return 0;
+ return Math.max(0,COIN?Math.hypot(p.x,p.y)-rim(state):1-p.y)
+}
+function atRisk(t){
+ // Keep the list quiet at the start, then hold its order briefly between samples.
+ const near=COIN?.30:.34;
+ if(!rankCache||rankCache.model!==state||rankCache.n!==state.live.length||t>=rankCache.next||rankCache.seq!==state.seq){
+  const ranked=state.live.filter(p=>edgeDistance(p)<near).sort((a,b)=>edgeDistance(a)-edgeDistance(b)).slice(0,3);
+  rankCache={model:state,n:state.live.length,seq:state.seq,next:t+.18,ranked}
+ }
+ return rankCache.ranked
+}
+function riskCard(x,y,w,ranked,t){
+ const h=54+ranked.length*44;
+ panel(x,y,w,h,'위험 순서','#ff9979');
+ text(COIN?'구멍까지':'끝선까지',x+w-32,y+21,w<155?10:11,'#afc4d7',w<155?38:46);
+ ranked.forEach((p,i)=>{
+  const cy=y+58+44*i,hot=danger(p)||p.grip;
+  const tint=hot?'#ff6869':'#ffb376';
+  if(hot){
+   g.save();g.globalAlpha=flat.matches?.16:.14+.06*Math.cos(t*7);
+   box(x+7,cy-13,w-14,39,8,'#ff4a4e');g.restore()
+  }
+  text(i+1,x+19,cy,12,tint);dot(x+36,cy,4,color(p));
+  g.save();g.font='bold 14px system-ui,sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#f7fbff';
+  g.fillText(compactName(p.name,5),x+47,cy,w-(hot?91:61));g.restore();
+  if(hot)text(p.grip?'버티기':'위험',x+w-29,cy,11,'#ffaca3',32);
+  box(x+15,cy+13,w-30,5,3,'#334258');
+  const fillWidth=(w-30)*clamp(edgeDistance(p)/(COIN?.30:.34),0,1);
+  if(fillWidth>0)box(x+15,cy+13,fillWidth,5,3,tint);
+  dot(x+15+fillWidth,cy+15.5,3,tint)
+ })
+}
+function historyCard(x,y,w){
+ const recent=state.out.slice(-3).reverse();
+ panel(x,y,w,50+recent.length*37,COIN?'낙하 기록':'탈락 기록',ACCENT);
+ recent.forEach((p,i)=>{
+  const cy=y+60+37*i,c=color(p);
+  text(p.position,x+20,cy,12,'#a6bfd6');
+  g.save();g.translate(x+44,cy);
+  if(COIN){dot(0,1,11,'#482d19');dot(0,0,10,c);ring(8,'#5e431d',1);ring(9,'#fff9dd',1,.4,2.5)}
+  else fruit(p.skin,12,0,0);
+  g.restore();
+  g.save();g.fillStyle=i?'#c2d3e6':'#ffffff';g.font='bold 14px system-ui,sans-serif';g.textBaseline='middle';g.textAlign='left';
+  g.fillText(compactName(p.name,6),x+65,cy,w-77);g.restore()
+ })
+}
+function eventCard(x,y,w,remaining){
+ panel(x,y,w,87,'다음 이벤트',ACCENT);
+ text(Math.ceil(remaining)+'초',x+w-22,y+21,12,ACCENT);
+ text(eventNames[state.next.type],x+w/2,y+59,15,'#ffffff',w-22);
+ box(x+13,y+75,(w-26)*clamp(1-remaining/3,0,1),3,2,ACCENT)
+}
+function trackCards(t,preview){
+ const w=sidePanelWidth(),ranked=atRisk(t);
+ if(w){
+  const offset=Math.round(panelOffset())+21;
+  const x=W/2+offset,y=geo.Y-90;
+  if(ranked.length)riskCard(W/2-offset-w,y,w,ranked,t);
+  const remaining=state.next?.at-t;
+  if(state.out.length)historyCard(x,y,w);
+  if(!preview&&remaining>0&&remaining<=3)eventCard(x,y+(state.out.length?62+37*Math.min(3,state.out.length):0),w,remaining);
+  return
+ }
+ if(!ranked.length||geo.short||state.live.length<=2||W<330)return;
+ const spare=H-geo.Y-geo.bh*.5;
+ const y=spare>Math.max(178,geo.bh*.18+128)?H-105:H-35;
+ if(y===H-35&&(spare<113||!$('pinned').hidden||$('banner').textContent))return;
+ const width=76+ranked.length*79,x=(W-width)/2;
+ box(x,y-15,width,30,12,'#071124ef');text('위험 순서',x+39,y,12,'#ffb095');
+ ranked.forEach((p,i)=>{
+  const left=x+82+i*79;
+  dot(left,y,3.5,color(p));text(compactName(p.name,4),left+33,y,12,danger(p)?'#ff9992':'white',55)
+ })
+}
+function caption(label,x,y,size,color,width){
+ g.font='bold '+size+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
+ const m=g.measureText(label),scale=Math.min(1,width/Math.max(1,m.width));
+ g.fillStyle=color;
+ g.fillText(label,x+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)*scale/2,y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2,width)
+}
 function sceneHud(t){
  const {short}=geo,center=W/2;
- const {words,accent=ACCENT}=commentary(state);
- const row=W<900?76:34,vs=state.live.length===2;
- if(vs||words){
-  const y=short?23:row,split=vs&&words&&!short;
-  const w=Math.min(short?W*.46:W-24,Math.max(vs?226:106,(words?.length||0)*15+25));
-  box(center-w/2,y-15,w,split?53:31,14,'#081329f7');g.strokeStyle=accent;g.lineWidth=1.2;g.stroke();
-  if(vs&&(!words||split))text(state.live.map(p=>compactName(p.name,6)).join('  VS  '),center,y,15,ACCENT,w-16);
-  if(words)text(words,center,y+(split?22:0),14,accent,w-14)
+ const {words,accent=ACCENT,key}=commentary(state);
+ const vs=state.live.length===2;
+ const title=vs&&(!short||!words)?state.live.map(p=>compactName(p.name,6)).join('  VS  '):'';
+ const split=title&&words;
+ const topRow=geo.console||W>=900;
+ if(title||words){
+  const y=short?23:topRow?(geo.console&&split?34:39):split?86:78;
+  g.font='bold 15px system-ui,sans-serif';
+  const width=Math.max(g.measureText(title).width,g.measureText(words||'').width);
+  const w=Math.min(short?W*.46:topRow?W-(geo.console?410:610):W-24,Math.max(106,Math.ceil(width)+34));
+  const h=split?52:34;
+  box(center-w/2,y-h/2,w,h,15,'#081329f7');g.strokeStyle=accent;g.lineWidth=1.2;g.stroke();
+  if(title)caption(title,center,y-(split?11:0),15,ACCENT,w-20);
+  if(words)caption(words,center,y+(split?11:0),14,accent,w-20)
  }
- if(state.live.length<=2)return;
- const wide=W/2-(COIN?geo.R*1.16:geo.bw*.65)>141;
- const below=!COIN&&!wide&&!short&&W>=330&&H-geo.Y-geo.bh*.5>Math.max(175,geo.bh*.18+128);
- if(!below&&!wide&&(words||W<318||short||W<700&&(COIN?geo.Y-geo.R:geo.Y-geo.bh*.5)<127))return;
- if(!rankCache||rankCache.model!==state||rankCache.n!==state.live.length||state.t>=rankCache.next){
-  const ranked=state.live.slice().sort((a,b)=>Number(!!b.grip)-Number(!!a.grip)||(COIN?a.x*a.x+a.y*a.y-b.x*b.x-b.y*b.y:b.y-a.y)).slice(0,3);
-  rankCache={model:state,n:state.live.length,next:t+.38,ranked,changed:rankCache?.ranked[0]!==ranked[0]?t:rankCache.changed}
- }
- const {ranked,changed}=rankCache;
- const x=wide?74:center,y=wide?H*.48:below?H-105:row;
- if(below)box(x-159,y-15,318,30,12,'#071124ee');
- if(wide)box(x-57,y-54,114,113,15,'#071124da');
- text('위험 순서',wide?x:x-123,wide?y-36:y,12,'#ffb095');
- ranked.forEach((p,i)=>{
-  const left=wide?x-33:x-60+i*84,cy=wide?y-9+i*24:y;
-  if(!flat.matches&&!i&&t-changed<.3)glow(left,cy,13,'#ff957899');
-  dot(left,cy,3.5,color(p));text(compactName(p.name,4),left+34,cy,12,i?'#c1d3e2':'white',55)
- });
+ trackCards(t,String(key).startsWith('soon'));speedTrack(t);
 }
 // Separate only projected sprites. Keep their name and tap target on the same centre.
 function spreadSprites(live,zoom){
  if(live.length<2)return;
  const gap=COIN?(state.n>10?15:20):18;
- const side=COIN?W/2-gap*.72:geo.bw*zoom/2-geo.bh*.049*zoom;
+ const side=COIN?W/2-gap*.72:geo.bw*zoom/2-geo.bx*.049*zoom;
  const high=COIN?32:geo.Y-geo.bh*.43*zoom;
  const low=COIN?H-24:geo.Y+geo.bh*.5*zoom;
  for(let pass=0;pass<6;pass++){
@@ -1251,6 +1383,7 @@ function spreadSprites(live,zoom){
 function paint(t){
  if(!W||!H||!state)return;
  if(!plate)base();
+ $('stage').classList.toggle('consoleHud',geo.console&&phase==='run');
  g=pen;g.setTransform(dpr,0,0,dpr,0,0);
  const motion=!flat.matches,end=phase==='finish',gameTime=state.t+(end?t*.55:0);
  const duel=state.duel!==null&&phase==='run';
@@ -1288,6 +1421,7 @@ function paint(t){
    const edge=geo.bw*zoom/2;
    for(const [i,a] of held.entries()){
     a.y=geo.Y+geo.bh*.5*zoom;
+    a.r=Math.min(a.r,Math.max(9,(H-a.y-(geo.short?46:55))/3.6));
     const gap=Math.min(a.r*2.8,edge*2/held.length);
     a.x=clamp(a.x,i?held[i-1].x+gap:W/2-edge+gap/2,W/2+edge-gap*(held.length-i-.5));
    }
@@ -1318,7 +1452,7 @@ function paint(t){
    if(!COIN&&!lite&&gameTime-p.effectAt<.45)glow(x,y,r*2.5,p.effect==='shake'?'#31ffc9c9':p.effect==='water'?'#3ad4ff99':'#ff995a99');
    if(!flat.matches&&state.t-p.back<.32){
     const u=(state.t-p.back)/.32;
-    const sx=W/2+p.fromX*(COIN?geo.R:geo.bh)*zoom;
+    const sx=W/2+p.fromX*(COIN?geo.R:geo.bx)*zoom;
     const sy=geo.Y+(COIN?p.fromY*geo.R*geo.aspect:(p.fromY-.5)*geo.bh)*zoom;
     g.save();g.globalAlpha=.72*(1-u);
     g.strokeStyle='#88ffe1';g.lineWidth=clamp(r*.16,1.5,4);
@@ -1383,7 +1517,13 @@ function paint(t){
    }
   }
  }
- if(paused){box(0,0,W,H,0,'#040b1ba1');text('일시정지',W/2,H/2,26)}
+ if(paused){
+  box(0,0,W,H,0,'#040b1bb0');
+  const x=W/2,y=H/2;
+  dot(x,y-38,27,'#071527');g.save();g.translate(x,y-38);ring(26,ACCENT,2);poly(ACCENT,-6,-10,10,0,-6,10);g.restore();
+  caption('일시정지',x,y+14,24,'#fff',W-32);
+  if(manualPause&&!settingsPause)caption('화면을 눌러 계속하기',x,y+46,14,'#cee3f8',W-32)
+ }
 }
 const storage='funny-bet.'+GAME;
 function read(k,d){try{return localStorage.getItem(k)??d}catch{return d}}
@@ -1621,12 +1761,13 @@ function updateButtons(){
  $('quickStart').innerHTML=$('start').innerHTML;$('quickStart').disabled=busy||!ok;
  $('menuReset').hidden=busy;
  $('openSettings').hidden=busy&&narrow.matches;$('pause').innerHTML=paused?icons.play:icons.pause;
+ $('stage').classList.toggle('resume',paused&&manualPause&&!settingsPause);
  const label=paused?'계속하기':'일시정지';$('pause').setAttribute('aria-label',label);$('pause').title=label;
 }
 function introTime(){return COIN?1.56:2}
 function start(){
  if(phase!=='idle'||!ok)return;
- $('app').scrollIntoView({behavior:'instant',block:'start'});soundInit();expand(false);$('toast').hidden=true;$('banner').textContent=summary()+' 당첨';
+ $('app').scrollIntoView({behavior:'instant',block:'start'});soundInit();expand(false);$('toast').hidden=true;$('banner').textContent='';
  result=null;resetHud();
  state=createRace(displayNames(names),rand,board.value);timeline=planRace(state);clip=[];clipLast=-1;[clipId,clipAt]=timeline.order[Math.max(...chosen())-1]??[-1,timeline.end];plate=null;phase='intro';acc=elapsed=0;paused=manualPause=false;
  last=performance.now();dropUntil=0;beat=heartbeat=clink=countBeat=-1;focusId=-1;
@@ -1774,7 +1915,7 @@ function frame(ms){
     put('banner',message);dropUntil=elapsed+1.25;
     put('streak',recentDrops.length>1?message:'');
    }else if(elapsed>=dropUntil){
-    put('streak','');put('banner',COIN&&state.t>25?'마찰 증가':summary()+' 당첨');
+    put('streak','');put('banner',COIN&&state.t>25?'마찰 증가':'');
    }
    if(state.done){
     if(clipAt===timeline.end){paint(elapsed);catchFrame()}
@@ -1863,8 +2004,13 @@ for(let i=0;i<2;i++)$('vol'+i).oninput=e=>{volume[i]=Number(e.target.value);keep
 $('mute').onclick=()=>{
  if(volume.some(Boolean)){keep(storage+'BeforeMute',volume.join(','));volume.fill(0)}
  else{const values=read(storage+'BeforeMute','0,72').split(',');volume[0]=clamp(+values[0]||0,0,100);volume[1]=clamp(+values[1]||0,0,100);if(!volume.some(Boolean))volume[1]=72}volume.forEach((v,i)=>keep(storage+i,v));volumes()};
+$('stage').addEventListener('click',e=>{
+ if(!paused||!manualPause||settingsPause||!$('menu').hidden||document.querySelector('dialog[open]'))return;
+ if(e.composedPath().some(node=>node.matches?.('button,a,input,select,#menu'))||!['intro','run','finish'].includes(phase))return;
+ manualPause=false;pauseGame(false)
+});
 canvas.onclick=e=>{
- if(phase!=='run'||paused)return;
+ if(phase!=='run'||paused||!$('menu').hidden)return;
  const tag=spots.find(({label:b})=>b&&Math.abs(b.x-e.offsetX)<=b.w/2&&Math.abs(b.y-e.offsetY)<=b.h/2);
  const p=(tag||spots.find(a=>Math.hypot(a.x-e.offsetX,a.y-e.offsetY)<a.r+9))?.p;
  focusId=p&&p.id!==focusId?p.id:-1;

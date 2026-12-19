@@ -51,7 +51,11 @@ const coin=url.includes('coin-swirl');
  assert.equal(p.url(),url);assert.equal(await p.inputValue('#board'),'alt');
  assert.deepEqual(await p.evaluate(()=>[mode,ranks,names.length]),['rank',[4,5],5]);
  await p.click('#start');await p.click('#pause');
- assert(await p.evaluate(()=>paused));await p.click('#pause');
+ assert(await p.evaluate(()=>paused));
+ await p.locator('#game').click({position:{x:24,y:145}});
+ assert(await p.evaluate(()=>!paused&&focusId===-1));
+ await p.click('#pause');assert(await p.evaluate(()=>paused));
+ await p.click('#pause');assert(await p.evaluate(()=>!paused));
  await p.click('#stop');await p.click('#leave');
  await p.evaluate(()=>{const create=URL.createObjectURL.bind(URL);URL.createObjectURL=b=>{window.imageBlob=b;return create(b)};window.Kakao={isInitialized:()=>true,Share:{sendDefault:s=>window.card=s}}});
  for(const test of ['rank','first','last']){
