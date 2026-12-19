@@ -1204,7 +1204,12 @@ function rimSection(t,finishAge=0){
  const x=short?W-12-size:W/2-size/2,y=short?geo.Y-height/2:W>=900?12:64;
  const overlaps=(a,b,w,h)=>Math.abs(a-x-size/2)<size/2+w&&Math.abs(b-y-height/2)<height/2+h;
  if(!end&&spots.some(a=>overlaps(a.x,a.y,a.r+3,a.r+3)||overlaps(a.label.x,a.label.y,a.label.w/2+3,a.label.h/2+3)))return false;
- if(!end)section.visible=true;
+ if(!end&&!flat.matches&&elapsed<=section.at)return false;
+ if(!end&&!section.visible){
+  // Use the sprites actually drawn this frame, including rim callouts and zoom.
+  pair.sort((a,b)=>(spots.find(q=>q.p===a)?.x??project(a,1).x)-(spots.find(q=>q.p===b)?.x??project(b,1).x)||a.id-b.id);
+  section.visible=true
+ }
  g.save();g.translate(x,y);g.scale(scale,scale);
  if(!flat.matches)g.globalAlpha=end?clamp((.58-finishAge)/.1,0,1):clamp((elapsed-section.at)/.12,0,1);
  box(0,0,256,118,17,lin(0,0,0,118,'#172638','#050b15','#090e1b'));
