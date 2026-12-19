@@ -589,7 +589,7 @@ function glow(x,y,r,c){
  g.drawImage(halos.get(c),x-r,y-r,r*2,r*2)
 }
 function resize(){
- W=canvas.clientWidth;H=canvas.clientHeight;dpr=Math.min(lite?1.4:2,devicePixelRatio||1);
+ W=canvas.clientWidth;H=canvas.clientHeight;dpr=Math.min(lite?1:2,devicePixelRatio||1);
  if(!W||!H)return;
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);plate=null;
 }
@@ -723,7 +723,7 @@ function token(p,r,t,near,face=false){
  else if(geo.short&&W>680&&state.live.length>4)text(String(p.id+1),0,0,10,'#1b1312',r*1.38);
 }
 // Cache the painted body only. Feet, facial expressions and tilt stay live.
-const bodies=[],faces=[];
+const bodies=[],faces=[],riskFaces=[];
 function fruit(id,r,roll,bump,depth=0){
  const ink='#192134';
  g.save();g.scale(r/24*(1+bump),r/24*(1-bump));
@@ -734,13 +734,14 @@ function fruit(id,r,roll,bump,depth=0){
   paintBody(id);bodies[id]=img;g=saved
  }
  g.save();if(id===10)g.rotate(roll);g.drawImage(bodies[id],-32,-32,64,64);g.restore();
- if(depth>.5)fruitFace(id,roll,depth,ink);
+ if(depth>.5&&!lite)fruitFace(id,roll,depth,ink);
  else{
-  if(!faces[id]){
+  const level=depth>.7?2:depth>.5?1:0,cache=level?riskFaces:faces,key=level?id+16*(level-1):id;
+  if(!cache[key]){
    const saved=g,img=document.createElement('canvas');img.width=img.height=192;
-   g=img.getContext('2d');g.translate(96,96);g.scale(3,3);fruitFace(id,0,0,ink);faces[id]=img;g=saved
+   g=img.getContext('2d');g.translate(96,96);g.scale(3,3);fruitFace(id,0,level===2?.9:level===1?.6:0,ink);cache[key]=img;g=saved
   }
-  g.drawImage(faces[id],-32,-32,64,64)
+  g.drawImage(cache[key],-32,-32,64,64)
  }
  g.restore()
 }
@@ -1064,10 +1065,12 @@ function labels(all){
   let best=null,cost=Infinity;
   const consider=(x,y,w)=>{
    if(x-w/2<1||x+w/2>W-1||y-b.h/2<1||y+b.h/2>H-1)return;
+   const baseCost=Math.abs(x-ox)*1.12+Math.abs(y-oy)+(b.w-w)*.30;
+   if(baseCost>=cost)return;
    const p={x,y,w,h:b.h};
-   if(placed.some(q=>overlap(p,q)))return;
-   const cover=all.some(q=>q!==a&&Math.abs(x-q.x)<w/2+q.r*.75&&Math.abs(y-q.y)<b.h/2+q.r*.65);
-   const d=(Math.abs(x-ox)*1.12+Math.abs(y-oy))+(b.w-w)*.30+(cover?70:0);
+   for(const q of placed)if(overlap(p,q))return;
+   let cover=false;for(const q of all)if(q!==a&&Math.abs(x-q.x)<w/2+q.r*.75&&Math.abs(y-q.y)<b.h/2+q.r*.65){cover=true;break}
+   const d=baseCost+(cover?70:0);
    if(d<cost){best=p;cost=d}
   };
   consider(ox,oy,b.w);
@@ -1924,7 +1927,7 @@ function frame(ms){
  if(phase!=='idle'&&phase!=='result'&&!paused){
   if(!lite&&phase==='run'){
    slowFor+=sec;frameCount++;
-   if(slowFor>=2){lite=frameCount/slowFor<45;slowFor=0;frameCount=0}
+   if(slowFor>=2){lite=frameCount/slowFor<52;slowFor=0;frameCount=0;if(lite&&dpr>1){resize();plate=null}}
   }
   if(phase==='run'&&!flat.matches){
    const freeze=Math.min(delta,cinema.hold);cinema.hold-=freeze;delta-=freeze;

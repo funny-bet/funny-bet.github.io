@@ -612,7 +612,7 @@ function glow(x,y,r,c){
  g.drawImage(halos.get(c),x-r,y-r,r*2,r*2)
 }
 function resize(){
- W=canvas.clientWidth;H=canvas.clientHeight;dpr=Math.min(lite?1.4:2,devicePixelRatio||1);
+ W=canvas.clientWidth;H=canvas.clientHeight;dpr=Math.min(lite?1:2,devicePixelRatio||1);
  if(!W||!H)return;
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);plate=null;
 }
@@ -1067,10 +1067,12 @@ function labels(all){
   let best=null,cost=Infinity;
   const consider=(x,y,w)=>{
    if(x-w/2<1||x+w/2>W-1||y-b.h/2<1||y+b.h/2>H-1)return;
+   const baseCost=Math.abs(x-ox)*1.12+Math.abs(y-oy)+(b.w-w)*.30;
+   if(baseCost>=cost)return;
    const p={x,y,w,h:b.h};
-   if(placed.some(q=>overlap(p,q)))return;
-   const cover=all.some(q=>q!==a&&Math.abs(x-q.x)<w/2+q.r*.75&&Math.abs(y-q.y)<b.h/2+q.r*.65);
-   const d=(Math.abs(x-ox)*1.12+Math.abs(y-oy))+(b.w-w)*.30+(cover?70:0);
+   for(const q of placed)if(overlap(p,q))return;
+   let cover=false;for(const q of all)if(q!==a&&Math.abs(x-q.x)<w/2+q.r*.75&&Math.abs(y-q.y)<b.h/2+q.r*.65){cover=true;break}
+   const d=baseCost+(cover?70:0);
    if(d<cost){best=p;cost=d}
   };
   consider(ox,oy,b.w);
@@ -1980,7 +1982,7 @@ function frame(ms){
  if(phase!=='idle'&&phase!=='result'&&!paused){
   if(!lite&&phase==='run'){
    slowFor+=sec;frameCount++;
-   if(slowFor>=2){lite=frameCount/slowFor<45;slowFor=0;frameCount=0;if(lite&&dpr>1.4){resize();plate=null}}
+   if(slowFor>=2){lite=frameCount/slowFor<52;slowFor=0;frameCount=0;if(lite&&dpr>1){resize();plate=null}}
   }
   if(phase==='run'&&!flat.matches){
    const freeze=Math.min(delta,cinema.hold);cinema.hold-=freeze;delta-=freeze;
