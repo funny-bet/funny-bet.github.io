@@ -24,6 +24,18 @@ const coin=url.includes('coin-swirl');
  assert.equal(await p.evaluate(()=>JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@type']),'VideoGame');
  assert.equal(await p.evaluate(()=>mode),coin?'last':'first');
  assert.deepEqual(await p.evaluate(()=>volume),[25,72]);
+ assert.equal(await p.inputValue('#board'),'base');
+ assert(!/위험 순서|다음 이벤트|가속까지/.test(html));
+ assert(await p.evaluate(()=>{
+  const s=createRace(['가','나','다','라'],()=>.42,'alt');
+  const pins=pinSet(s);
+  if(pins.length!==16||new Set(pins.map(p=>Math.round(100*Math.hypot(p.x,p.y)))).size!==3)return false;
+  if(s.live.some(c=>pins.some(p=>Math.hypot(c.x-p.x,c.y-p.y)<=c.r+.031)))return false;
+  const c=s.live[0],pin=pins[0];
+  Object.assign(c,{x:pin.x+.06,y:pin.y,u:-1,v:0});bumpPin(c,s);
+  s.t=20;
+  return c.pinAt===0&&pinSet(s)===pins&&!pinSet(createRace(['가','나'],()=>.42,'base'))
+ }));
  await p.click('#sound');assert(await p.isVisible('#audio'));
  await p.mouse.click(2,2);await p.waitForFunction(()=>!$('audio').open);
  assert.equal(await p.evaluate(()=>dropSummary([{name:'민수',position:1},{name:'지우',position:2}])),(coin?'첫·2번째 낙하':'첫·2번째 탈락')+' · 민수, 지우');
@@ -44,6 +56,10 @@ const coin=url.includes('coin-swirl');
  await p.click('[data-mode=rank]');
  assert(await p.isDisabled('#start'));
  await p.click('#ranks button:nth-child(4)');await p.click('#ranks button:last-child');
+ await p.selectOption('#board','random');await p.click('#share');
+ const randomLink=await p.evaluate(()=>copied);
+ await p.goto('about:blank');await p.goto(randomLink);
+ assert.equal(await p.inputValue('#board'),'random');
  await p.selectOption('#board','alt');await p.click('#share');
  const link=await p.evaluate(()=>copied);
  assert.equal(new URL(link).search,'');
@@ -57,6 +73,31 @@ const coin=url.includes('coin-swirl');
  await p.click('#pause');assert(await p.evaluate(()=>paused));
  await p.click('#pause');assert(await p.evaluate(()=>!paused));
  await p.click('#stop');await p.click('#leave');
+ // The section must not reveal a pending rescue or alter the drop order.
+ assert(await p.evaluate(()=>{
+  let seed=115;
+  const rng=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+  const oldMode=mode;
+  mode='last';phase='run';resetHud();plate=null;elapsed=0;
+  state=createRace(['민수','지우','찬영','아영','민지','하늘'],rng,'alt');
+  timeline=planRace(state);
+  let checked=false;
+  while(state.t<45&&!state.done){
+   advance(state);elapsed+=dt;
+   if(state.live.length!==2)continue;
+   const held=state.live.find(p=>p.grip);
+   if(!held)continue;
+   paint(elapsed);
+   if(!section?.visible||elapsed-section.at<.15)continue;
+   const win=held.grip.win,frame=canvas.toDataURL();
+   held.grip.win=!win;paint(elapsed);
+   if(canvas.toDataURL()!==frame)return false;
+   held.grip.win=win;checked=true;break
+  }
+  while(state.t<45&&!state.done)advance(state);
+  const same=JSON.stringify(timeline.order)===JSON.stringify(state.out.map(p=>[p.id,p.time,p.saves]));
+  mode=oldMode;idle();return checked&&same
+ }));
  await p.evaluate(()=>{const create=URL.createObjectURL.bind(URL);URL.createObjectURL=b=>{window.imageBlob=b;return create(b)};window.Kakao={isInitialized:()=>true,Share:{sendDefault:s=>window.card=s}}});
  for(const test of ['rank','first','last']){
   await p.click('[data-mode='+test+']');await p.click('#start');
