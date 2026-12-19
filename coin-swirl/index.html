@@ -952,7 +952,47 @@ function tagSprite(name,size){
  if(tagText.size>96)tagText.clear();
  const sprite={c,w,h};tagText.set(key,sprite);return sprite
 }
-function labels(all){
+// Remaining distance, shown without revealing a pending grip outcome.
+let meterRace=null,meterValues=new Map();
+function remaining(p){
+ if(p.grip||p.position&&!p.survivor)return 0;
+ return clamp(COIN?(Math.hypot(p.x,p.y)-rim(state))/.82:1-p.y,0,1)
+}
+function meter(p){
+ if(meterRace!==state){meterRace=state;meterValues.clear()}
+ const v=remaining(p),old=meterValues.get(p.id);
+ if(!old||state.t<old.t){meterValues.set(p.id,{v,t:state.t});return v}
+ if(state.t>old.t){
+  old.v+= (v-old.v)*(1-Math.exp(-(state.t-old.t)/.055));
+  old.t=state.t
+ }
+ if(p.grip)old.v=0;
+ return old.v
+}
+function drawMeter(p,x,y,w,h=3){
+ const value=meter(p),c=p.grip||value<.30?'#ff6865':value<.60?'#ffd16d':'#68e5a2';
+ box(x,y,w,h,1.5,'#2b3d4b');
+ if(value>0)box(x,y,w*value,h,1.5,c);
+ if(p.grip){
+  g.save();g.globalAlpha=flat.matches?.9:.65+.30*Math.cos(state.t*12);
+  box(x,y,w,h,1.5,'#ff575e');g.restore()
+ }
+}
+function duelMeters(y,w){
+ const pair=state.live.slice().sort((a,b)=>(spots.find(q=>q.p===a)?.x??a.x)-(spots.find(q=>q.p===b)?.x??b.x));
+ const key=state.duel??0;
+ if(duelMeterRace!==state||duelMeterKey!==key){duelMeterRace=state;duelMeterKey=key;duelMeterPair=pair}
+ const side=(w-36)/2,center=W/2;
+ box(center-w/2,y-17,w,34,13,'#081329f7');g.strokeStyle=ACCENT+'88';g.lineWidth=1;g.stroke();
+ caption('VS',center,y-3,10,'#aec2d3',22);
+ duelMeterPair.forEach((p,i)=>{
+  const x=center+(i?1:-1)*(side/2+18);
+  caption(compactName(p.name,6),x,y-5,13,color(p),side-4);
+  drawMeter(p,x-(side-10)/2,y+7,side-10,4)
+ })
+}
+let duelMeterRace=null,duelMeterKey=-1,duelMeterPair=[];
+function plainLabels(all){
  // The centre follows the sprite, including its entrance and the duel zoom.
  const size=state.n>10||geo.short?11:W<540?12:14, h=size+4;
  g.font='bold '+size+'px system-ui,sans-serif';
@@ -1001,6 +1041,70 @@ function labels(all){
   g.strokeStyle=warn?'#ff7663':c+(picked?'ff':'ad');g.lineWidth=picked?2:1;g.stroke();
   const tw=Math.max(1,Math.min(b.sprite.w+2,b.w-(b.w<26?1:4)));
   g.drawImage(b.sprite.c,b.x-tw/2,b.y-b.h/2,tw,b.h);
+  g.restore()
+ }
+}
+function labels(all){
+ if(phase!=='run'&&!(phase==='finish'&&COIN&&state.live.length===1))return plainLabels(all);
+ const size=state.n>10||geo.short?11:W<540?12:14,h=size+4;
+ const show=phase==='run'||(phase==='finish'&&COIN&&state.live.length===1);
+ const gauge=show?5:0;
+ g.font='bold '+size+'px system-ui,sans-serif';
+ const minW=show?42:16;
+ for(const a of all){
+  const name=compactName(a.p.name,a.p.id===focusId?12:state.n>8?4:7),sprite=tagSprite(name,size);
+  const w=Math.max(minW,Math.min(sprite.w+10,show?104:138,W*.42));
+  const y=a.y-a.r-(COIN?2:4)-(h+gauge)/2;
+  a.label={x:a.x,y,w,h:h+gauge,name,sprite,callout:false}
+ }
+ const placed=[],overlap=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+1&&Math.abs(a.y-b.y)<(a.h+b.h)/2+1;
+ // Label positions are screen-space only. Prefer the exact sprite center.
+ const order=all.slice().sort((a,b)=>a.label.y-b.label.y||a.p.id-b.p.id);
+ for(const a of order){
+  const b=a.label,ox=b.x,oy=b.y;
+  let best=null,cost=Infinity;
+  const consider=(x,y,w)=>{
+   if(x-w/2<1||x+w/2>W-1||y-b.h/2<1||y+b.h/2>H-1)return;
+   const p={x,y,w,h:b.h};
+   if(placed.some(q=>overlap(p,q)))return;
+   const cover=all.some(q=>q!==a&&Math.abs(x-q.x)<w/2+q.r*.75&&Math.abs(y-q.y)<b.h/2+q.r*.65);
+   const d=(Math.abs(x-ox)*1.12+Math.abs(y-oy))+(b.w-w)*.30+(cover?70:0);
+   if(d<cost){best=p;cost=d}
+  };
+  consider(ox,oy,b.w);
+  if(!best||cost>=70){
+   // Most conflicts are resolved by a narrow name tag or a short vertical offset.
+   for(const w of [...new Set([b.w,Math.max(minW,Math.min(b.w,64)),minW])]){
+    for(const dy of [0,-b.h-3,b.h+3,-2*b.h-5,2*b.h+5,-3*b.h-8,3*b.h+8,-4*b.h-11]){
+     for(const dx of [0,-w*.55,w*.55,-w-4,w+4]){
+      consider(clamp(ox+dx,w/2+1,W-w/2-1),oy+dy,w)
+     }
+    }
+   }
+  }
+  if(!best){
+   // Dense maximum-size rosters may use any free nearby row.
+   for(let y=b.h/2+2;y<H-b.h/2-1;y+=b.h+2)for(let x=minW/2+2;x<W-minW/2-1;x+=minW+2)consider(x,y,minW)
+  }
+  if(best)Object.assign(b,best);
+  else{b.x=clamp(ox,b.w/2+1,W-b.w/2-1);b.y=clamp(oy,b.h/2+1,H-b.h/2-1)}
+  b.callout=Math.abs(b.x-ox)>.1||Math.abs(b.y-oy)>.1;
+  placed.push(b);
+ }
+ for(const {p,label:b,x,y,r,alpha=1} of all){
+  if(!alpha)continue;
+  const c=color(p),warn=danger(p),picked=p.id===focusId;
+  g.save();g.globalAlpha*=alpha;
+  if(b.callout&&Math.hypot(b.x-x,b.y-y)>r+2){
+   const angle=Math.atan2(b.y-y,b.x-x);
+   g.beginPath();g.moveTo(x+r*Math.cos(angle),y+r*Math.sin(angle));g.lineTo(b.x,b.y);
+   g.strokeStyle=c+'a0';g.lineWidth=1;g.stroke()
+  }
+  box(b.x-b.w/2,b.y-b.h/2,b.w,b.h,Math.min(5,b.h/3),warn?'#361522ee':'#07101fe8');
+  g.strokeStyle=warn?'#ff7663':c+(picked?'ff':'ad');g.lineWidth=picked?2:1;g.stroke();
+  const tw=Math.max(1,Math.min(b.sprite.w+2,b.w-4));
+  g.drawImage(b.sprite.c,b.x-tw/2,b.y-b.h/2,tw,b.h-gauge);
+  if(show){b.meter={x:b.x-b.w/2+3,y:b.y+b.h/2-4,w:b.w-6,h:3};const m=b.meter;drawMeter(p,m.x,m.y,m.w,m.h)}
   g.restore()
  }
 }
@@ -1219,7 +1323,8 @@ function rimSection(t,finishAge=0){
  box(97,60,62,58,0,lin(97,0,159,0,'#40221d','#160e17','#03060e','#160e17','#40221d'));
  for(const [i,p] of pair.entries()){
   const side=i?1:-1,c=color(p);
-  caption(compactName(p.name,6),128+side*67,15,14,c,97);
+  caption(compactName(p.name,6),128+side*67,12,13,c,97);
+  drawMeter(p,128+side*67-36,22,72,4);
   g.save();g.translate(128,0);g.scale(side,1);
   poly(lin(0,55,0,118,'#98aec4','#314156','#111d2d','#080d1a'),31,74,132,51,132,118,31,118);
   poly('#fce1a4',31,74,132,51,132,54,31,77);
@@ -1251,7 +1356,12 @@ function sceneHud(t){
  const drops=recentDrops.length&&elapsed<dropUntil&&$('pinned').hidden;
  let words=cue.words;
  if(drops&&!words)words=dropSummary(recentDrops);
- if(!words&&duel&&t-state.duel<1.35)words=state.live.map(p=>compactName(p.name,6)).join('  VS  ');
+ if(duel&&!words){
+  const y=short?23:(geo.console||W>=900)?39:78;
+  const w=Math.min(260,short?W*.42:(geo.console||W>=900)?W-(geo.console?410:610):W-24);
+  if(w>=150)duelMeters(y,w);
+  return
+ }
  if(!words)return;
  const topRow=geo.console||W>=900,y=short?23:topRow?39:78;
  g.font='bold 14px system-ui,sans-serif';

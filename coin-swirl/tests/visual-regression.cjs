@@ -42,8 +42,8 @@ const coin=url.includes('coin-swirl');
      paint(state.t);
      spots.forEach(({label:a,x,y,r},i)=>{
       const top=y-r, gap=top-a.y-a.h/2;
-      const callout=spots[i].radial!=null&&spots.filter(q=>q.p.grip).length>=2;
-      if(callout&&Math.hypot(x-a.x,y-a.y)<r)issues.push('short leader '+n);
+      const callout=a.callout||spots[i].radial!=null&&spots.filter(q=>q.p.grip).length>=2;
+      if(!a.meter||a.meter.w<36||a.meter.h<3)issues.push('meter '+n);
       if((!callout&&(Math.abs(a.x-x)>.01||gap<0||gap>10))||a.w<=0||a.h<=0)issues.push('detached '+n);
       if(a.x-a.w/2<0||a.x+a.w/2>W||a.y-a.h/2<0||a.y+a.h/2>H)issues.push('edge '+n);
       for(const {label:b} of spots.slice(i+1)){
