@@ -1391,6 +1391,36 @@ function spreadSprites(live,zoom){
   if(!moved)break
  }
 }
+// Timing here is presentation-only. Keep the precomputed random tape untouched.
+let cinema={hold:0,slow:0,extra:0,lastImpact:-10,impacts:0,shakeAt:-10,shake:0};
+function resetCinema(){cinema={hold:0,slow:0,extra:0,lastImpact:-10,impacts:0,shakeAt:-10,shake:0};canvas.style.translate=''}
+function dramatize(kind){
+ if(flat.matches||lite)return;
+ const save=kind==='save',drop=kind==='drop';
+ if(kind==='hit'&&(cinema.impacts>=3||elapsed-cinema.lastImpact<1.2||cinema.extra>.28))return;
+ const hold=save?.12:drop?.10:.065,slow=save?.30:0,cost=hold+slow*.5;
+ if(cinema.extra+cost>.95)return;
+ if(kind==='hit'){cinema.lastImpact=elapsed;cinema.impacts++}
+ cinema.extra+=cost;cinema.hold=Math.max(cinema.hold,hold);
+ cinema.slow=Math.max(cinema.slow,slow);
+ if(save||drop){cinema.shakeAt=elapsed;cinema.shake=drop?4:3}
+}
+function applyShake(){
+ const age=elapsed-cinema.shakeAt,life=cinema.shake===4?.15:.10;
+ const a=flat.matches||lite||paused||phase!=='run'||age>=life?0:cinema.shake*(1-age/life);
+ canvas.style.translate=a?(`${Math.sin(age*103)*a}px ${Math.cos(age*89)*a*.5}px`):''
+}
+function duelZoom(focus){
+ if(!focus||flat.matches||lite)return 1;
+ let room=COIN?.26:.14;
+ for(const p of state.live){
+  const q=project(p,1),x=q.x-W/2,y=q.y-geo.Y;
+  const horizontal=(W/2-30)/(Math.abs(x)+q.r+1);
+  const vertical=y>0?(H-geo.Y-(p.grip&&!COIN?70:32))/(y+q.r):((geo.Y-(geo.short?40:112))/(Math.abs(y)+q.r+20));
+  room=Math.min(room,Math.max(0,horizontal-1),Math.max(0,vertical-1))
+ }
+ return 1+focus*room
+}
 function paint(t){
  if(!W||!H||!state)return;
  if(!plate)base();
@@ -1399,10 +1429,8 @@ function paint(t){
  const cutting=end&&t<result.cutDuration;
  const duel=state.duel!==null&&(phase==='run'||cutting);
  const focus=duel?clamp((state.t-state.duel)*1.1,0,1):0;
- const crowd=COIN&&motion&&phase==='run'?state.live.reduce((v,p)=>v+clamp((.35-Math.hypot(p.x,p.y))/.10,0,1),0):0;
- const far=crowd>2?Math.max(...state.live.map(p=>Math.hypot(p.x,p.y))):1;
- const close=Math.min(.15*clamp((crowd-2)*.5,0,1),Math.max(0,.99/far-1));
- const zoom=motion?1+Math.max(close,focus*(COIN?.08:.026)):1;
+ const zoom=duelZoom(focus);
+ applyShake();
  const maxFx=lite?38:150;let budget=maxFx;
  function spark(x,y,r,c){if(budget>0&&motion){budget--;dot(x,y,r,c)}}
  g.save();g.translate(W/2,geo.Y);g.scale(zoom,zoom);g.translate(-W/2,-geo.Y);
@@ -1521,6 +1549,10 @@ function paint(t){
   }
  }
  if(cutting)rimSection(gameTime,t);
+ if(phase==='run'&&motion&&!lite&&recentDrops.length&&elapsed<dropUntil){
+  const f=clamp((dropUntil-elapsed-1)/.25,0,1);
+  if(f){g.save();g.globalAlpha=f*.7;g.strokeStyle=color(recentDrops.at(-1));g.lineWidth=4;g.strokeRect(3,3,W-6,H-6);g.restore()}
+ }
  if(paused){
   box(0,0,W,H,0,'#040b1bb0');
   const x=W/2,y=H/2;
@@ -1698,6 +1730,7 @@ function dropSummary(events){
  return range+' · '+names+(events.length>2?' 외 '+(events.length-2)+'명':'')
 }
 function resetHud(){
+ resetCinema();
  section=null;tagText.clear();
  recentDrops=[];dropUntil=0;put('streak','');
  locked=[];lastSpeed=1;burst=0;slowFor=0;frameCount=0;
@@ -1892,19 +1925,24 @@ $('skip').onclick=()=>{
  if(state.done){paused=manualPause=false;volumes();finish(true);complete()}
 };
 function frame(ms){
- const sec=Math.max(0,(ms-last)/1000),delta=Math.min(.1,sec);last=ms;
+ const sec=Math.max(0,(ms-last)/1000);let delta=Math.min(.1,sec);last=ms;
  if(phase!=='idle'&&phase!=='result'&&!paused){
   if(!lite&&phase==='run'){
    slowFor+=sec;frameCount++;
    if(slowFor>=2){lite=frameCount/slowFor<45;slowFor=0;frameCount=0;if(lite&&dpr>1.4){resize();plate=null}}
   }
+  if(phase==='run'&&!flat.matches){
+   const freeze=Math.min(delta,cinema.hold);cinema.hold-=freeze;delta-=freeze;
+   if(delta<=0){requestAnimationFrame(frame);return}
+  }else if(flat.matches){cinema.hold=cinema.slow=0}
   elapsed+=delta;
   if(phase==='intro'&&Math.floor(elapsed*3/introTime())!==countBeat){
    countBeat=Math.floor(elapsed*3/introTime());if(ac&&volume[1])note(320+countBeat*100,.11,.08)
   }
   if(phase==='intro'&&elapsed>=introTime()){phase='run';fx('hit')}
   if(phase==='run'){
-   state.clock=elapsed;acc+=delta*playRate(state,timeline);
+   const slow=Math.min(delta,cinema.slow);cinema.slow-=slow;
+   state.clock=elapsed;acc+=(delta-slow*.5)*playRate(state,timeline);
    const hits=state.contacts,len=state.out.length,seq=state.seq;
    while(acc>=dt&&!state.done){advance(state);acc-=dt}
    const second=Math.floor(state.t);
@@ -1912,7 +1950,7 @@ function frame(ms){
    put('left',(COIN?'동전 ':'생존 ')+state.live.length+' / '+state.n);
    if(seq!==state.seq){
     const k=state.signal.kind;
-    if(state.cues.slice(seq).some(a=>a.kind==='save'))fx('save');else if(k==='event'||k==='final'&&state.signal.title)fx('gear');
+    if(state.cues.slice(seq).some(a=>a.kind==='save')){fx('save');dramatize('save')}else if(k==='event'||k==='final'&&state.signal.title)fx('gear');
    }
    if(state.pinHit!==undefined&&state.pinHit!==state.heardPin){
     state.heardPin=state.pinHit;
@@ -1920,8 +1958,9 @@ function frame(ms){
    }
    else if(state.contacts!==hits)fx('hit',state.live.find(p=>state.t-p.hit<.09));
    if(!COIN&&speedNow()!==lastSpeed){lastSpeed=speedNow();fx('gear');burst=state.t}
+   if(state.contacts!==hits&&!state.done&&state.live.some(p=>state.t-p.hit<.10&&(COIN?Math.hypot(p.u,p.v)>.95&&Math.hypot(p.x,p.y)<.48:Math.abs(p.v)>.16)))dramatize('hit');
    if(state.out.length>len){
-    fx('drop');
+    fx('drop');if(!state.done)dramatize('drop');
     if(elapsed>=dropUntil)recentDrops=[];
     recentDrops.push(...state.out.slice(len).filter(p=>!p.survivor));
     if(!state.done)updatePicks();
