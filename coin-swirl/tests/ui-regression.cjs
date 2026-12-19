@@ -61,6 +61,8 @@ const coin=url.includes('coin-swirl');
   if(test==='first')assert(await p.evaluate(()=>$('duration').textContent.includes(result.winners[0].time.toFixed(2)+'초')));
   assert.deepEqual(await p.evaluate(()=>result.winners.map(p=>p.position)),test==='rank'?[4,5]:[test==='first'?1:5]);
   assert(await p.isVisible('#highlight'));
+  assert(await p.evaluate(()=>result.clip.at(-1).time-result.clip[0].time<=.721));
+  assert(await p.isVisible('#autoReplay'));await p.click('#skipReplay');assert(!await p.isVisible('#autoReplay'));
   await p.click('#highlight');assert(await p.isVisible('#clip'));await p.click('#closemoment');
   await p.click('#copy');assert((await p.evaluate(()=>copied)).includes('오늘의 당첨자'));
   await p.click('#kakao');assert((await p.evaluate(()=>card.content.link.webUrl)).includes('utm_source=kakaotalk'));
