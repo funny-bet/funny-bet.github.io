@@ -14,6 +14,7 @@ const {commentary,createRace,planRace,playRate,advance,dt}=new Function('COIN',h
   return +(1-Math.exp(a*Math.log(x)-x-g)*sum).toFixed(5);
  }
 
+const digest=require('crypto').createHash('sha256');
 let seed=Number(process.argv[4]||772609);
 function random(){seed=(seed+0x6D2B79F5)|0;let x=Math.imul(seed^seed>>>15,1|seed);x^=x+Math.imul(x^x>>>7,x|61);return ((x^x>>>14)>>>0)/4294967296}
 const fix=x=>+x.toFixed(2),q=(xs,p=.5)=>fix(xs.slice().sort((a,b)=>a-b)[Math.ceil(xs.length*p)-1]);
@@ -56,7 +57,7 @@ for(let n of [3,4,6,8]){
   }
   assert(s.done&&s.out.length===n&&new Set(s.out.map(p=>p.id)).size===n);
   if(plan.order){assert.deepEqual(s.out.map(p=>[p.id,p.time,p.saves]),plan.order);identical++}
-  assert.equal(plan.end,s.t);maxRaw=Math.max(maxRaw,s.t);
+  digest.update(JSON.stringify(s.out.map(p=>[p.id,p.time,p.saves])));assert.equal(plan.end,s.t);maxRaw=Math.max(maxRaw,s.t);
   assert(events.length>=1&&events.length<=3);
   assert(COIN||s.cues.some(a=>['water','peel','shake'].includes(a.title)));
   assert(s.impacts<=2&&t<30);
@@ -81,3 +82,5 @@ for(let n of [3,4,6,8]){
  const rx=residual.reduce((a,v,i)=>a+(v-offset*variance[i])**2/(variance[i]||1),0);
  console.log(JSON.stringify({n,rounds,events:fix(totalEvents/rounds),hist,finals,flip1:fix(100*changes/observed),predict3:fix(100*early/rounds),predict15:fix(100*late/rounds),gap:q(gaps),calls:q(calls),holdsMedian:q(tries),savesMedian:q(backs),total:q(total),p90:q(total,.9),max:q(total,1),rawMax:fix(maxRaw),event:q(first),fall:q(drop),holds:fix(holds/rounds),saves:fix(revives/rounds),flips:fix(dangerTurns/rounds),late:100*lastFlip/rounds,duel:q(duels),action:100*duelEvent/rounds,duelSave:100*duelSave/rounds,id:chi(w,n-1),slot:chi(slot,n-1),skin:COIN?null:tail(sx,15*(n-1)),saveP:revives?tail(rx,n-1):null,identical}))
 }
+
+console.log('race-digest',digest.digest('hex'));
