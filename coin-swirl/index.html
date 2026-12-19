@@ -1566,6 +1566,52 @@ function read(k,d){try{return localStorage.getItem(k)??d}catch{return d}}
 function keep(k,v){try{localStorage.setItem(k,v)}catch{}}
 const volume=[25,72].map((v,i)=>clamp(Number(read(storage+i,v))||0,0,100));
 let ac,music,bus,motor,engine,hum,noise,beat=-1;
+// Small original crowd cues, synthesized once into local audio buffers.
+let crowdClips=null,crowdLast={};
+function makeCrowd(){
+ if(crowdClips||!ac)return;
+ const rate=16000;let seed=997;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+ crowdClips={};
+ for(const [kind,duration,base,shape] of [['hold',.63,120,0],['save',.93,150,1],['drop',.78,115,-1],['win',1.38,165,1]]){
+  const length=Math.round(rate*duration),buf=ac.createBuffer(1,length,rate),a=buf.getChannelData(0);
+  for(let v=0;v<7;v++){
+   const start=(.02+rand()*.16)*rate|0,f0=base*(.73+rand()*.73),phase=rand()*TAU,f2=shape<0?920:shape>0?1330:790;
+   let angle=phase,low=0;
+   for(let i=start;i<length;i++){
+    const t=(i-start)/rate,u=t/(duration-start/rate),env=Math.pow(Math.sin(Math.PI*clamp(u,0,1)),.8);
+    angle+=TAU*f0*(1+shape*.24*Math.sin(u*Math.PI*.9)+.11*Math.sin(t*13+phase))/rate;
+    low=low*.84+(rand()-.5)*.16;
+    const glottal=.48*Math.sin(angle)+.22*Math.sin(2*angle)+.13*Math.sin(3*angle);
+    const vowel=glottal*(.5+.18*Math.sin(TAU*(shape<0?480:shape>0?610:390)*t)+.12*Math.sin(TAU*f2*t));
+    a[i]+=(vowel*.27+low*.32)*env
+   }
+  }
+  if(kind==='save'||kind==='win')for(let i=0;i<(kind==='win'?22:9);i++){
+   const at=(.14+rand()*(duration-.22))*rate|0;
+   let low=0;
+   for(let j=0;j<rate*.055&&at+j<length;j++){
+    low=.64*low+.36*(rand()*2-1);
+    a[at+j]+=(rand()*2-1-low)*Math.exp(-j/(rate*.009))*.23
+   }
+  }
+  let peak=.2;for(const v of a)peak=Math.max(peak,Math.abs(v));
+  for(let i=0;i<length;i++)a[i]=a[i]*.80/peak;
+  crowdClips[kind]=buf
+ }
+}
+function crowdSound(kind){
+ if(!ac||!volume[1]||paused||!crowdClips?.[kind])return;
+ const now=ac.currentTime;
+ if(now-(crowdLast[kind]??-10)<1.5)return;
+ crowdLast[kind]=now;
+ const source=ac.createBufferSource(),gain=ac.createGain();
+ source.buffer=crowdClips[kind];gain.gain.value=kind==='win'?.30:kind==='save'?.23:.16;
+ source.connect(gain).connect(bus);source.start(now);
+ const duck=music.gain,level=volume[0]/100;
+ duck.cancelScheduledValues(now);duck.setTargetAtTime(level*.43,now,.055);
+ duck.setTargetAtTime(level,now+source.buffer.duration,.12)
+}
 function soundInit(){
  if(!window.AudioContext)return;
  if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
@@ -1578,11 +1624,11 @@ function soundInit(){
  motor=ac.createBiquadFilter();motor.type='bandpass';motor.Q.value=COIN?5:1;
  engine=ac.createGain();engine.gain.value=0;source.connect(motor).connect(engine).connect(bus);source.start();
  hum=ac.createOscillator();hum.type='sine';hum.frequency.value=65;const gain=ac.createGain();gain.gain.value=.33;
- hum.connect(gain).connect(engine);hum.start();volumes()
+ hum.connect(gain).connect(engine);hum.start();makeCrowd();volumes()
 }
 function volumes(){
  volume.forEach((v,i)=>{$('vol'+i).value=v;$('o'+i).textContent=v+'%'});
- if(ac){const m=paused?0:1;music.gain.setTargetAtTime(m*volume[0]/100,ac.currentTime,.015);bus.gain.setTargetAtTime(m*volume[1]/100,ac.currentTime,.015)}
+ if(ac){const m=paused?0:1;music.gain.cancelScheduledValues(ac.currentTime);music.gain.setTargetAtTime(m*volume[0]/100,ac.currentTime,.015);bus.gain.setTargetAtTime(m*volume[1]/100,ac.currentTime,.015)}
  $('mute').textContent=volume.some(Boolean)?'전체 음소거':'소리 켜기';
  const muted=!volume.some(Boolean);$('sound').dataset.muted=String(muted);
  $('sound').title=muted?'소리 설정 (음소거 중)':'소리 설정';$('sound').setAttribute('aria-label',$('sound').title);
@@ -1596,6 +1642,8 @@ function note(f,d,v,off=0,to=f,dest=bus){
 }
 function fx(type,p){
  if(!ac||!volume[1]||paused)return;
+ if(['save','drop','win','hold'].includes(type))crowdSound(type);
+ if(type==='hold')return;
  if(type==='pin'){note(1460,.16,.075);note(2190,.13,.034,.012);return}
  if(type==='save'){note(246,.16,.17,0,492);note(659,.32,.14,.09,880);return}
  if(type==='gear'){note(375,.14,.08);note(580,.17,.07,.075);return}
@@ -1730,7 +1778,7 @@ function dropSummary(events){
  return range+' · '+names+(events.length>2?' 외 '+(events.length-2)+'명':'')
 }
 function resetHud(){
- resetCinema();
+ resetCinema();crowdLast={};
  section=null;tagText.clear();
  recentDrops=[];dropUntil=0;put('streak','');
  locked=[];lastSpeed=1;burst=0;slowFor=0;frameCount=0;
@@ -1950,6 +1998,7 @@ function frame(ms){
    put('left',(COIN?'동전 ':'생존 ')+state.live.length+' / '+state.n);
    if(seq!==state.seq){
     const k=state.signal.kind;
+    if(state.cues.slice(seq).some(a=>a.kind==='hold'))fx('hold');
     if(state.cues.slice(seq).some(a=>a.kind==='save')){fx('save');dramatize('save')}else if(k==='event'||k==='final'&&state.signal.title)fx('gear');
    }
    if(state.pinHit!==undefined&&state.pinHit!==state.heardPin){
